@@ -1,4 +1,5 @@
 'use client';
+import { api, zurAnmeldung } from '@/lib/zugang';
 import { useEffect, useState } from 'react';
 import { Logo } from '@/components/Logo';
 import { WissenEditor } from '@/components/WissenEditor';
@@ -22,8 +23,12 @@ const zeilen = (t: string) => t.split('\n').map(x => x.replace(/^[-•*\d.)\s]+/
 const BEKANNT = BRANCHEN.slice(0, -1);
 const TAGNAMEN = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
+// Entwurf der Ersteinrichtung im Gerät sichern – nichts geht verloren, falls die Seite neu lädt oder die Anmeldung kommt
+const ENTWURF = 'kladde-einrichtung-entwurf';
+function entwurf(): { w?: Record<string, unknown>; schritt?: number } { try { return JSON.parse(localStorage.getItem(ENTWURF) || '{}'); } catch { return {}; } }
+
 export function Einrichtung({ fertig, vorlage, abbrechen }: { fertig: (w: Einrichtungswerte, wissen: Wissen | null) => Promise<void> | void; vorlage?: Profil | null; abbrechen?: () => void }) {
-  const [schritt, setSchritt] = useState(0);
+  const [schritt, setSchritt] = useState(() => (vorlage ? 0 : Math.min(Number(entwurf().schritt) || 0, 2)));
   const [fehler, setFehler] = useState('');
   const [laeuft, setLaeuft] = useState(false);
   // Phase nach dem Formular: Kladde liest sich im Internet in die Branche ein
@@ -33,23 +38,25 @@ export function Einrichtung({ fertig, vorlage, abbrechen }: { fertig: (w: Einric
   async function einlesen(werte: Einrichtungswerte) {
     setLernen({ status: 'laeuft', werte });
     try {
-      const r = await fetch('/api/wissen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ beruf: werte.beruf, branche: werte.branche, ort: werte.start_ort, arbeitsweise: werte.arbeitsweise, nervt: werte.nervt }) });
-      if (r.status === 401) { location.href = '/login'; return; }
+      const r = await api('/api/wissen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ beruf: werte.beruf, branche: werte.branche, ort: werte.start_ort, arbeitsweise: werte.arbeitsweise, nervt: werte.nervt }) });
+      if (r.status === 401) { zurAnmeldung(); return; }
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Einlesen hat nicht geklappt.');
       setLernen({ status: 'fertig', werte, wissen: { text: d.text, quellen: d.quellen || [], stand: new Date().toISOString() }, suchen: d.suchen || [] });
     } catch (e: any) { setLernen({ status: 'fehler', werte, fehler: e.message || 'Keine Verbindung.' }); }
   }
-  async function abschliessen(wissen: Wissen | null) { if (!lernen) return; setLaeuft(true); try { await fertig(lernen.werte, wissen); } finally { setLaeuft(false); } }
+  async function abschliessen(wissen: Wissen | null) { if (!lernen) return; setLaeuft(true); try { await fertig(lernen.werte, wissen); try { localStorage.removeItem(ENTWURF); } catch {} } finally { setLaeuft(false); } }
   const v = vorlage;
-  const [w, setW] = useState({
+  const [w, setW] = useState(() => ({
     name: v?.name || '', beruf: v?.beruf || '', branche: v ? (BEKANNT.includes(v.branche) ? v.branche : v.branche ? 'Sonstiges' : '') : '', brancheEigen: v && !BEKANNT.includes(v.branche) ? v.branche : '', assistent: v?.assistent || 'Kladde',
     start_strasse: v?.start.strasse || '', start_plz: v?.start.plz || '', start_ort: v?.start.ort || '',
     zeitmodell: (v?.zeitmodell || 'fest') as 'fest' | 'flexibel',
     arbeitsbeginn: v?.arbeitsbeginn || '09:00', arbeitsende: v?.arbeitsende || '18:00', termin_dauer: v?.terminDauer || 60, puffer: v?.puffer ?? 15,
     freie_tage: v ? v.freieTage.map(d => TAGNAMEN[d]) : ['Samstag', 'Sonntag'],
     ablauf: v?.arbeitsweise.join('\n') || '', nervt: v ? v.nervt.filter(x => ZEITFRESSER.includes(x)) : [] as string[], nervtEigen: v ? v.nervt.filter(x => !ZEITFRESSER.includes(x)).join('\n') : '', regeln: v?.regeln.join('\n') || '',
-  });
+    ...(v ? {} : entwurf().w || {}),
+  }));
+  useEffect(() => { if (v) return; try { localStorage.setItem(ENTWURF, JSON.stringify({ w, schritt })); } catch {} }, [v, w, schritt]);
   const set = (k: keyof typeof w, v: any) => { setW(x => ({ ...x, [k]: v })); setFehler(''); };
   const umschalten = (k: 'freie_tage' | 'nervt', v: string) => set(k, w[k].includes(v) ? w[k].filter(x => x !== v) : [...w[k], v]);
 

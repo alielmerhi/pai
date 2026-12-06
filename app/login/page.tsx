@@ -1,13 +1,14 @@
 'use client';
 import { useState } from 'react';
 import { Logo } from '@/components/Logo';
+import { zugangSpeichern } from '@/lib/zugang';
 
 export default function Login() {
   const [code, setCode] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   async function go(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr('');
     const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
-    if (r.ok) location.href = '/'; else { setErr((await r.json().catch(() => ({}))).error || 'Fehler'); setBusy(false); }
+    if (r.ok) { const d = await r.json().catch(() => ({})); if (d.zugang) zugangSpeichern(d.zugang); location.replace('/'); } else { setErr((await r.json().catch(() => ({}))).error || 'Fehler'); setBusy(false); }
   }
   return (
     <main className="login">

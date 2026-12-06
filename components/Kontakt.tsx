@@ -1,4 +1,5 @@
 'use client';
+import { api, zurAnmeldung } from '@/lib/zugang';
 import { useState } from 'react';
 import { State } from '@/lib/state';
 
@@ -22,11 +23,11 @@ export function Kontakt({ S }: { S: State }) {
     setStatus('sendet');
     try {
       const dunkel = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-      const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+      const r = await api('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
         art, text, antwortAn: antwort.trim(),
         technik: technik ? { version: process.env.NEXT_PUBLIC_VERSION, geraet: navigator.userAgent, bildschirm: `${innerWidth}×${innerHeight}`, darstellung: dunkel ? 'dunkel' : 'hell', kontakte: S.kontakte.length, termine: S.termine.length } : null,
       }) });
-      if (r.status === 401) { location.href = '/login'; return; }
+      if (r.status === 401) { zurAnmeldung(); return; }
       const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Senden hat nicht geklappt.');
       setNr(d.nr); setStatus('fertig'); setText(''); setArt('');
     } catch (err) { setFehler(err instanceof Error ? err.message : 'Senden hat nicht geklappt.'); setStatus(''); }

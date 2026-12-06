@@ -11,6 +11,7 @@ import { termineAm } from '@/lib/planung';
 import { Knopf, nachAktion, hinweise, auswaehlen, Statistik } from '@/lib/vorschlaege';
 import { ft, fdl } from '@/lib/zeit';
 import { Logo } from '@/components/Logo';
+import { api as apiFetch, zurAnmeldung } from '@/lib/zugang';
 import { Einstellungen, Persoenlich } from '@/components/Einstellungen';
 import { AboBereich } from '@/components/AboBereich';
 import { Kontakt } from '@/components/Kontakt';
@@ -26,7 +27,7 @@ let GEO: Record<string, Geo | null> = {};
 async function geoFuer(plz: unknown) {
   const p = String(plz || '').replace(/\D/g, '');
   if (p.length !== 5 || p in GEO) return;
-  try { const r = await fetch('/api/geo?plz=' + p); const d = await r.json(); if (r.ok) { GEO[p] = d.geo ?? null; localStorage.setItem(GKEY, JSON.stringify(GEO)); } } catch {}
+  try { const r = await apiFetch('/api/geo?plz=' + p); const d = await r.json(); if (r.ok) { GEO[p] = d.geo ?? null; localStorage.setItem(GKEY, JSON.stringify(GEO)); } } catch {}
 }
 
 const STARTS = ['Was steht heute an?', 'Wie fahre ich morgen?', 'Was weiß ich über Thomas Berger?', 'Wann passt ein Termin mit Petra Lindner?', 'Wie arbeitest du gerade?'];
@@ -119,7 +120,7 @@ export default function Chat() {
   // Neue Version erkennen (Startbildschirm-App lädt sonst die alte weiter)
   const [neu, setNeu] = useState(false);
   useEffect(() => {
-    const pruefe = () => fetch('/api/version', { cache: 'no-store' }).then(r => r.json()).then(d => { if (d.v && d.v !== process.env.NEXT_PUBLIC_VERSION) setNeu(true); }).catch(() => {});
+    const pruefe = () => apiFetch('/api/version', { cache: 'no-store' }).then(r => { if (r.status === 401) { zurAnmeldung(); throw new Error('401'); } return r.json(); }).then(d => { if (d.v && d.v !== process.env.NEXT_PUBLIC_VERSION) setNeu(true); }).catch(() => {});
     pruefe(); const t = setInterval(pruefe, 120000);
     const sicht = () => { if (document.visibilityState === 'visible') pruefe(); };
     document.addEventListener('visibilitychange', sicht);
@@ -141,8 +142,8 @@ export default function Chat() {
       : kuerzen([...api.current, { role: 'user', content: text }]);
     try {
       for (let runde = 0; runde < 10; runde++) {
-        const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: verlauf, kontext: kontext(S, new Date()) }) });
-        if (r.status === 401) { location.href = '/login'; return; }
+        const r = await apiFetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: verlauf, kontext: kontext(S, new Date()) }) });
+        if (r.status === 401) { zurAnmeldung(); return; }
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Fehler');
         verlauf = [...verlauf, { role: 'assistant', content: d.content }];
@@ -268,8 +269,8 @@ export default function Chat() {
     if (!S) return; setEinlesen('laeuft');
     try {
       const p = S.profil;
-      const r = await fetch('/api/wissen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ beruf: p.beruf, branche: p.branche, ort: p.start.ort, arbeitsweise: p.arbeitsweise, nervt: p.nervt }) });
-      if (r.status === 401) { location.href = '/login'; return; }
+      const r = await apiFetch('/api/wissen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ beruf: p.beruf, branche: p.branche, ort: p.start.ort, arbeitsweise: p.arbeitsweise, nervt: p.nervt }) });
+      if (r.status === 401) { zurAnmeldung(); return; }
       const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Einlesen hat nicht geklappt.');
       S.profil.wissen = { text: d.text, quellen: d.quellen || [], stand: new Date().toISOString() };
       speichern(S); setS({ ...S }); setEinlesen(''); zeige('Neu eingelesen');
