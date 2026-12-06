@@ -12,15 +12,15 @@ export function LogoForm({ fg = TINTE, akzent = AKZENT }: P) {
   );
 }
 // Kopfzeile/Login: Zeichen, optional mit Schriftzug „kladde“
-export function Logo({ height = 32, fg = TINTE, akzent = AKZENT, wort = true, title = 'Kladde' }: P & { height?: number; wort?: boolean; title?: string }) {
+export function Logo({ height = 32, fg = 'currentColor', akzent = AKZENT, wort = true, title = 'Kladde' }: P & { height?: number; wort?: boolean; title?: string }) {
   const zeichen = (
-    <svg viewBox="56 38 108 144" height={height} width={(height * 108) / 144} role="img" aria-label={title}>
+    <svg viewBox="56 38 108 144" height={height} width={(height * 108) / 144} role="img" aria-label={title} style={{ color: 'var(--ink)', flex: 'none' }}>
       <LogoForm fg={fg} akzent={akzent} />
     </svg>
   );
   if (!wort) return zeichen;
   return (
-    <span className="logo" style={{ display: 'inline-flex', alignItems: 'center', gap: height * 0.28, color: fg }}>
+    <span className="logo" style={{ display: 'inline-flex', alignItems: 'center', gap: height * 0.28, color: fg === 'currentColor' ? 'var(--ink)' : fg }}>
       {zeichen}
       <span aria-hidden="true" style={{ fontFamily: 'var(--f-display)', fontWeight: 800, fontStretch: '100%', fontSize: height * 0.95, lineHeight: 1, letterSpacing: '-.03em' }}>kladde</span>
     </span>
