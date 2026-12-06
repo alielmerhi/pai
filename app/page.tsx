@@ -12,6 +12,8 @@ import { Knopf, nachAktion, hinweise, auswaehlen, Statistik } from '@/lib/vorsch
 import { ft, fdl } from '@/lib/zeit';
 import { Logo } from '@/components/Logo';
 import { Einstellungen, Persoenlich } from '@/components/Einstellungen';
+import { AboBereich } from '@/components/AboBereich';
+import { Kontakt } from '@/components/Kontakt';
 import { Einrichtung, Einrichtungswerte, Wissen } from '@/components/Einrichtung';
 import { WissenEditor } from '@/components/WissenEditor';
 
@@ -331,6 +333,8 @@ export default function Chat() {
             <button className="btn" disabled={einlesen === 'laeuft'} onClick={neuEinlesen}>{einlesen === 'laeuft' ? 'Lese mich ein … (ca. 1 Min.)' : S.profil.wissen ? 'Neu einlesen' : 'Jetzt einlesen'}</button>
             {einlesen && einlesen !== 'laeuft' && <p className="setup-fehler">{einlesen}</p>}
           </section>
+          <AboBereich />
+          <Kontakt S={S} />
         </div>
       </div>}
       {neu && <button className="update" onClick={() => location.reload()}>Neue Version da – tippen zum Laden</button>}

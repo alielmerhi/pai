@@ -192,3 +192,8 @@ footer.compose{border-top:1px solid var(--line);background:var(--bg);padding:12p
 .hint.schutz{border-left:3px solid var(--brand);padding:2px 0 2px 12px;margin:20px 0 12px}
 @media (max-width:420px){.setup-form .zwei{grid-template-columns:1fr}}
 .panel .setup-form{background:none;border:0;padding:0;border-radius:0}
+.setup-form .haken{flex-direction:row;align-items:flex-start;gap:10px;font-weight:400;font-size:14px}
+.setup-form .haken input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--accent)}
+.kontakt-ok{margin:0 0 12px;line-height:1.5}
+.btn:disabled{opacity:.55;cursor:default}
+.panel .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
