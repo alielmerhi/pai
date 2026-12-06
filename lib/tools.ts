@@ -1,5 +1,5 @@
 // Werkzeuge: feste App-Logik, die die KI aufruft. Die KI rechnet und plant nie selbst.
-import { State, Kontakt, Termin, Profil, Notiz, LEERES_PROFIL, nrS, fullName, adresse, logP, neueId } from './state';
+import { State, Kontakt, Termin, Profil, Notiz, LEERES_PROFIL, mailAbschluss, nrS, fullName, adresse, logP, neueId } from './state';
 import { Geo } from './region';
 import { tagesroute, besteReihenfolge, freieZeiten, termineAm, naviLinks, routenLink, kontaktZiel, ende, fahrt } from './planung';
 import { vcard, ics } from './ausgabe';
@@ -55,7 +55,7 @@ export const TOOLS = [
   { name: 'navigation', description: 'Navigation zu einem Kontakt oder Termin starten (Karte mit Apple- und Google-Maps-Link).', input_schema: { type: 'object', properties: { ...K, termin: N_ } } },
   { name: 'aufgabe_anlegen', description: 'Aufgabe oder Wiedervorlage anlegen.', input_schema: { type: 'object', properties: { ...K, text: S_, faellig: S_ }, required: ['text'] } },
   { name: 'aufgabe_erledigt', description: 'Aufgabe als erledigt markieren.', input_schema: { type: 'object', properties: { id: N_ }, required: ['id'] } },
-  { name: 'mail_entwurf', description: 'E-Mail-Entwurf als Karte. Du schreibst Betreff und Text; der Nutzer kopiert und sendet selbst.', input_schema: { type: 'object', properties: { ...K, an: S_, betreff: S_, text: S_ }, required: ['betreff', 'text'] } },
+  { name: 'mail_entwurf', description: 'E-Mail-Entwurf als Karte. Du schreibst Betreff und Text; der Nutzer kopiert und sendet selbst. Den Text mit der Grußformel beenden (z. B. „Viele Grüße“) – OHNE Namen und OHNE Signatur darunter; die App ergänzt Name bzw. Signatur nach den Einstellungen des Nutzers.', input_schema: { type: 'object', properties: { ...K, an: S_, betreff: S_, text: S_ }, required: ['betreff', 'text'] } },
   { name: 'kontaktkarte', description: 'Kontaktkarte (vCard) zum Speichern im Telefonbuch anzeigen.', input_schema: { type: 'object', properties: K, required: ['kontakt'] } },
   { name: 'kontakt_loeschen', description: 'Kontakt mit allen Notizen löschen. Nur nach ausdrücklicher Bestätigung.', input_schema: { type: 'object', properties: { ...K, bestaetigt: B_ }, required: ['kontakt', 'bestaetigt'] } },
   { name: 'beispieldaten_laden', description: 'Erfundene Beispielkontakte mit Notizen und Terminen laden, damit der Nutzer Kladde ausprobieren kann. Nur auf Wunsch.', input_schema: { type: 'object', properties: {} } },
@@ -144,11 +144,14 @@ function profilSetzen(ctx: Ctx, feld: string, v: any) {
   else (p as any)[feld] = v;
 }
 export function profilKurz(p: Profil) {
-  return { name: p.name, beruf: p.beruf, branche: p.branche, assistent: p.assistent, startpunkt: adresse(p.start) || null,
+  return { name: p.name, beruf: p.beruf, branche: p.branche, assistent: p.assistent, startpunkt: startOrt(p),
     zeitmodell: p.zeitmodell === 'flexibel' ? 'flexibel – arbeitet nur, wenn Kunden Termine haben; Termine bündeln, keine leeren Tage verplanen' : 'feste Arbeitszeiten',
     [p.zeitmodell === 'flexibel' ? 'termine_moeglich' : 'arbeitszeit']: `${p.arbeitsbeginn}–${p.arbeitsende}`, termin_dauer_min: p.terminDauer, puffer_min: p.puffer,
     freie_tage: p.freieTage.map(d => TAG_LANG[d]), arbeitsweise: p.arbeitsweise, regeln: p.regeln, nervt: p.nervt };
 }
+
+// Startpunkt für die KI nur grob (Zuhause/Arbeit, PLZ und Ort) – Straße und Hausnummer bleiben auf dem Gerät
+export function startOrt(p: Profil) { return p.start.plz ? `${p.startVon === 'arbeit' ? 'Arbeit' : 'Zuhause'}, ${p.start.plz} ${p.start.ort}`.trim() : null; }
 
 function kontaktKarte(ctx: Ctx, k: Kontakt) { ctx.cards.push({ type: 'vcard', name: fullName(k), nr: nrS(k), vcf: vcard(k) }); }
 function kalenderKarte(ctx: Ctx, t: Termin) {
@@ -359,7 +362,7 @@ export function ausfuehren(name: string, i: any, ctx: Ctx): unknown {
     }
     case 'mail_entwurf': {
       const k = i.kontakt ? findKontakt(S, i.kontakt) : null;
-      ctx.cards.push({ type: 'mail', an: String(i.an || k?.email || ''), betreff: String(i.betreff), text: String(i.text) });
+      ctx.cards.push({ type: 'mail', an: String(i.an || k?.email || ''), betreff: String(i.betreff), text: mailAbschluss(S.profil, String(i.text)) });
       act('Mail-Entwurf erstellt'); return { angezeigt: true, hinweis: 'Nutzer kopiert und sendet selbst. Text nicht wiederholen.' };
     }
     case 'kontaktkarte': { const k = findKontakt(S, i.kontakt); kontaktKarte(ctx, k); act(`Kontaktkarte ${fullName(k)}`); return { angezeigt: true }; }

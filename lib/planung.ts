@@ -24,7 +24,7 @@ export function tagesroute(S: State, tag: Date) {
   });
   const rueck = ts.length ? fahrt(vorher, heim) : null;
   if (rueck != null) { gesamtMin += rueck; gesamtKm += fahrKm(vorher.geo!, heim.geo!); }
-  return { tag: fd(tag), stationen, rueckfahrt_min: rueck, fahrzeit_gesamt_min: gesamtMin, strecke_gesamt_km: gesamtKm, ohne_koordinaten: unbekannt, startpunkt: adresse(heim) || 'nicht hinterlegt' };
+  return { tag: fd(tag), stationen, rueckfahrt_min: rueck, fahrzeit_gesamt_min: gesamtMin, strecke_gesamt_km: gesamtKm, ohne_koordinaten: unbekannt, startpunkt: [heim.plz, heim.ort].filter(Boolean).join(' ') || 'nicht hinterlegt' };
 }
 
 // Beste Reihenfolge der Termine eines Tages (nur Vorschlag – der Nutzer entscheidet).

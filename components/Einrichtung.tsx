@@ -91,7 +91,7 @@ export function Einrichtung({ fertig, vorlage, abbrechen }: { fertig: (w: Einric
         </div>}
         {lernen.status === 'fertig' && lernen.wissen && <div className="lernen">
           <h1>Fertig eingelesen</h1>
-          <p className="setup-lead">Das habe ich über deine Arbeit gelernt. Stimmt etwas nicht oder fehlt etwas? Tipp auf „Bearbeiten“ – du kannst es auch später unter „Meine Kladde“ ändern.</p>
+          <p className="setup-lead">Das habe ich über deine Arbeit gelernt. Stimmt etwas nicht oder fehlt etwas? Tipp auf „Bearbeiten“ – du kannst es auch später unter „Einstellungen“ ändern.</p>
           <WissenEditor text={lernen.wissen.text} speichern={t => setLernen(l => (l && l.wissen ? { ...l, wissen: { ...l.wissen, text: t } } : l))} />
           {lernen.wissen.quellen.length > 0 && <div className="quellen">Quellen: {lernen.wissen.quellen.map((q, i) => <a key={i} href={q.url} target="_blank" rel="noopener noreferrer">{q.titel}</a>)}</div>}
           <div className="setup-aktionen"><button className="btn primary gross" disabled={laeuft} onClick={() => abschliessen(lernen.wissen!)}>Zum Chat</button></div>

@@ -105,3 +105,26 @@ describe('Flexibel und Wissen', () => {
     run(c, 'profil_zuruecknehmen', { id: v.id }); expect(c.S.profil.wissen!.text).toContain('24 h');
   });
 });
+
+describe('Einstellungen: persönliche Daten und Signatur', () => {
+  it('Mail ohne Signatur endet mit dem Vornamen, ein vom Modell gesetzter Name wird nicht doppelt', () => {
+    const c = eingerichtet();
+    run(c, 'mail_entwurf', { an: 'x@y.de', betreff: 'Termin', text: 'Hallo Herr Berger,\n\nbis Dienstag.\n\nViele Grüße\nAli' });
+    expect((c.cards[0] as any).text).toBe('Hallo Herr Berger,\n\nbis Dienstag.\n\nViele Grüße\nAli');
+  });
+  it('Mail mit Signatur hängt die gespeicherte Signatur lokal an', () => {
+    const c = eingerichtet();
+    Object.assign(c.S.profil, { nachname: 'El Merhi', email: 'ali@beispiel.de', signatur: { an: true, text: '' } });
+    run(c, 'mail_entwurf', { betreff: 'Angebot', text: 'Hallo,\n\nanbei das Angebot.\n\nViele Grüße' });
+    const t = (c.cards[0] as any).text as string;
+    expect(t).toContain('Viele Grüße\n\nAli El Merhi'); expect(t).toContain('ali@beispiel.de');
+  });
+  it('Die KI erfährt weder Straße, Nachname, Geburtsdatum noch Mail', () => {
+    const c = eingerichtet();
+    Object.assign(c.S.profil, { nachname: 'El Merhi', geburtsdatum: '1997-01-08', email: 'ali@beispiel.de', telefon: '0170 123', startVon: 'privat' });
+    c.S.profil.start.strasse = 'Geheimweg 7';
+    const k = kontext(c.S, NOW);
+    for (const x of ['Geheimweg', 'El Merhi', '1997', 'ali@beispiel.de', '0170']) expect(k).not.toContain(x);
+    expect(k).toContain('Zuhause, 10115');
+  });
+});

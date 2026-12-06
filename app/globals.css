@@ -137,7 +137,7 @@ footer.compose{border-top:1px solid var(--line);background:var(--bg);padding:12p
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink)}
 .chips button.an{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
-.setup-fehler{margin:0;color:#B42318;font-size:14px;font-weight:600}
+.setup-fehler{margin:0;color:var(--accent);font-size:14px;font-weight:600}
 .setup-aktionen{display:flex;gap:10px;justify-content:flex-end;padding-top:4px}
 .btn.gross{padding:12px 22px;font-size:16px;border-radius:10px}
 .lernen h1{margin-top:4px}
@@ -180,3 +180,15 @@ footer.compose{border-top:1px solid var(--line);background:var(--bg);padding:12p
 .profil dt{color:var(--muted)}
 .profil dd{margin:0}
 @media (max-width:420px){.mark .test{display:none}.kopf-rechts{gap:12px}}
+.segment{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface-2);border-radius:10px;padding:3px;gap:3px;min-width:270px}
+.segment button{border:0;background:none;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.segment button.an{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .12)}
+.einst-form{display:flex;flex-direction:column}
+.setup-form .zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.setup-form legend small,.setup-form label small{font-weight:400;color:var(--muted);font-size:13px}
+.adresse{display:flex;flex-direction:column;gap:8px}
+.plz-ort{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.btn.klein{align-self:flex-start;font-size:13px;padding:5px 10px}
+.hint.schutz{border-left:3px solid var(--brand);padding:2px 0 2px 12px;margin:20px 0 12px}
+@media (max-width:420px){.setup-form .zwei{grid-template-columns:1fr}}
+.panel .setup-form{background:none;border:0;padding:0;border-radius:0}

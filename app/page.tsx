@@ -4,16 +4,14 @@ import qrcode from 'qrcode-generator';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Geo } from '@/lib/region';
-import { State, laden, speichern, leererState } from '@/lib/state';
+import { State, laden, speichern, leererState, logP } from '@/lib/state';
 import { ausfuehren, Card } from '@/lib/tools';
 import { kontext } from '@/lib/prompt';
 import { termineAm } from '@/lib/planung';
 import { Knopf, nachAktion, hinweise, auswaehlen, Statistik } from '@/lib/vorschlaege';
 import { ft, fdl } from '@/lib/zeit';
 import { Logo } from '@/components/Logo';
-
-// „Meine Kladde“, bei eigenem Namen „Mein Max“
-const meinName = (n?: string) => !n || n === 'Kladde' ? 'Meine Kladde' : `Mein ${n}`;
+import { Einstellungen, Persoenlich } from '@/components/Einstellungen';
 import { Einrichtung, Einrichtungswerte, Wissen } from '@/components/Einrichtung';
 import { WissenEditor } from '@/components/WissenEditor';
 
@@ -239,11 +237,24 @@ export default function Chat() {
     await geoFuer(w.start_plz);
     S.profil.eingerichtet = false;
     ausfuehren('profil_einrichten', w, { S, acts: [], cards: [], now: new Date(), geo: GEO });
+    S.profil[S.profil.startVon === 'arbeit' ? 'arbeit' : 'privat'] = { ...S.profil.start };
+    S.profil.startVon ||= 'privat';
     S.profil.wissen = wissen;
     speichern(S); setS({ ...S }); setProfilEdit(false); setPanel(false);
     if (bearbeitet) { setMsgs(m => [...m, { role: 'ai', lokal: true, acts: [{ t: 'Profil aktualisiert' }], cards: [], text: 'Dein Profil ist aktualisiert. Ab jetzt arbeite ich mit den neuen Angaben.' }]); scrollZiel.current = 'ende'; return; }
     api.current = []; localStorage.removeItem(AKEY);
     setMsgs([begruessung(S)]); scrollZiel.current = 'ende';
+  }
+  async function persoenlichSpeichern(w: Persoenlich) {
+    if (!S) return;
+    await Promise.all([geoFuer(w.privat.plz), geoFuer(w.arbeit.plz)]);
+    const p = S.profil, mitGeo = (a: Persoenlich['privat']) => ({ strasse: a.strasse.trim(), plz: a.plz, ort: a.ort.trim(), geo: a.plz ? GEO[a.plz] ?? null : null });
+    p.name = w.name.trim(); p.nachname = w.nachname.trim(); p.geburtsdatum = w.geburtsdatum; p.email = w.email.trim(); p.telefon = w.telefon.trim(); p.firma = w.firma.trim();
+    p.privat = mitGeo(w.privat); p.arbeit = mitGeo(w.arbeit); p.startVon = w.startVon;
+    p.start = { ...p[w.startVon]! };
+    p.signatur = { an: w.signaturAn, text: w.signaturText.trim() };
+    logP(S, 'Persönliche Daten in den Einstellungen geändert');
+    speichern(S); setS({ ...S }); zeige('Einstellungen gespeichert');
   }
   function wissenSpeichern(text: string) {
     if (!S) return;
@@ -268,7 +279,7 @@ export default function Chat() {
     <div className="chat">
       <header className="top"><div className="col">
         <div className="mark"><Logo height={28} /><span className="test">Testdaten</span></div>
-        <div className="kopf-rechts"><button className="reset" onClick={() => setPanel(true)}>{meinName(S?.profil.assistent)}</button>
+        <div className="kopf-rechts"><button className="reset" onClick={() => setPanel(true)}>Einstellungen</button>
         <button className={'reset' + (resetArm ? ' arm' : '')} onClick={neuStart}>{resetArm ? 'Alles löschen? Nochmal tippen' : 'Neu starten'}</button></div>
       </div></header>
       <main className="feed" ref={feed}><div className="col"><div className="msgs">
@@ -299,18 +310,18 @@ export default function Chat() {
         </form>
         <p className="note">Nur Testdaten. Alles bleibt auf diesem Gerät. Kladde sendet nichts selbst. <span className="ver">Version {process.env.NEXT_PUBLIC_VERSION}</span></p>
       </div></footer>
-      {panel && S && <div className="panel" role="dialog" aria-label="Meine Kladde">
+      {panel && S && <div className="panel" role="dialog" aria-label="Einstellungen">
         <div className="panel-col">
-          <div className="panel-kopf"><h2>{meinName(S.profil.assistent)}</h2><button className="btn ghost" onClick={() => setPanel(false)}>Schließen</button></div>
+          <div className="panel-kopf"><h2>Einstellungen</h2><button className="btn ghost" onClick={() => setPanel(false)}>Schließen</button></div>
+          <Einstellungen key={S.profil.name + (S.profil.startVon || '')} profil={S.profil} speichern={persoenlichSpeichern} />
           <section>
-            <h3>Profil</h3>
+            <h3>Arbeitsweise</h3>
             <dl className="profil">
-              <dt>Name</dt><dd>{S.profil.name}</dd>
               <dt>Beruf</dt><dd>{S.profil.beruf}{S.profil.branche ? ` · ${S.profil.branche}` : ''}</dd>
               <dt>{S.profil.zeitmodell === 'flexibel' ? 'Termine' : 'Arbeitszeit'}</dt><dd>{S.profil.zeitmodell === 'flexibel' ? `flexibel, ${S.profil.arbeitsbeginn}–${S.profil.arbeitsende}` : `${S.profil.arbeitsbeginn}–${S.profil.arbeitsende}`}</dd>
-              <dt>Start</dt><dd>{[S.profil.start.strasse, `${S.profil.start.plz} ${S.profil.start.ort}`].filter(x => x.trim()).join(', ')}</dd>
+              <dt>Assistent</dt><dd>{S.profil.assistent || 'Kladde'}</dd>
             </dl>
-            <button className="btn" onClick={() => setProfilEdit(true)}>Profil bearbeiten</button>
+            <button className="btn" onClick={() => setProfilEdit(true)}>Arbeitsweise bearbeiten</button>
           </section>
           <section>
             <h3>Branchenwissen</h3>
