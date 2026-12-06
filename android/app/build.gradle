@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "de.elmerhi.pmai"
+    namespace = "de.elmerhi.kladde"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "de.elmerhi.pmai"
+        applicationId "de.elmerhi.kladde"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

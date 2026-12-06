@@ -3,15 +3,15 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>PMAI nutzt das Mikrofon, damit du Notizen nach Kundenterminen diktieren kannst.</string>
+	<string>Kladde nutzt das Mikrofon, damit du Notizen nach Kundenterminen diktieren kannst.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>PMAI wandelt dein Diktat in Text um, damit es in der Kundenakte landet.</string>
+	<string>Kladde wandelt dein Diktat in Text um, damit es in der Kundenakte landet.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>de</string>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDisplayName</key>
-        <string>PMAI</string>
+        <string>Kladde</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

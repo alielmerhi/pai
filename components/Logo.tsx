@@ -1,27 +1,28 @@
-// PMAI-Zeichen (Entwurf 29): großes P, im Kreis steht AI. Alles als Formen, keine Schrift nötig.
-type P = { fg?: string; ai?: string };
-export function LogoForm({ fg = '#000000', ai }: P) {
-  const a = ai || fg;
+// Kladde-Zeichen (Entwurf 45 „Lesezeichen“): Notizbuch mit farbigem Lesezeichen. Nur Formen, keine Schrift nötig.
+export const TINTE = '#1C1F24';
+export const AKZENT = '#D0452F';
+type P = { fg?: string; akzent?: string };
+// Zeichen im 220er-Raster (Notizbuch 58–162 × 40–180)
+export function LogoForm({ fg = TINTE, akzent = AKZENT }: P) {
   return (
-    <g transform="translate(-4 0)">
-      <g fill={fg}>
-        <rect x="52" y="36" width="34" height="148" />
-        <rect x="52" y="36" width="68" height="22" />
-        <rect x="52" y="126" width="68" height="22" />
-        <path fillRule="evenodd" d="M64 92A56 56 0 1 0 176 92A56 56 0 1 0 64 92Z M86 92A34 34 0 1 0 154 92A34 34 0 1 0 86 92Z" />
-      </g>
-      <g fill={a}>
-        <path transform="translate(99 77) scale(0.32 0.3)" fillRule="evenodd" d="M0 100L33 0H61L94 100H71L63.7 78H30.3L23 100Z M36.2 60L47 27.3L57.8 60Z" />
-        <rect x="133.5" y="77" width="7.5" height="30" />
-      </g>
+    <g>
+      <rect x="58" y="40" width="104" height="140" rx="14" fill={fg} />
+      <path d="M116 40V116L131 102L146 116V40Z" fill={akzent} />
     </g>
   );
 }
-// Nur das Zeichen, ohne Fläche (für Kopfzeile, Login)
-export function Logo({ height = 32, fg = '#000000', ai, title = 'PMAI' }: P & { height?: number; title?: string }) {
-  return (
-    <svg viewBox="44 32 132 156" height={height} width={(height * 132) / 156} role="img" aria-label={title}>
-      <LogoForm fg={fg} ai={ai} />
+// Kopfzeile/Login: Zeichen, optional mit Schriftzug „kladde“
+export function Logo({ height = 32, fg = TINTE, akzent = AKZENT, wort = true, title = 'Kladde' }: P & { height?: number; wort?: boolean; title?: string }) {
+  const zeichen = (
+    <svg viewBox="56 38 108 144" height={height} width={(height * 108) / 144} role="img" aria-label={title}>
+      <LogoForm fg={fg} akzent={akzent} />
     </svg>
+  );
+  if (!wort) return zeichen;
+  return (
+    <span className="logo" style={{ display: 'inline-flex', alignItems: 'center', gap: height * 0.28, color: fg }}>
+      {zeichen}
+      <span aria-hidden="true" style={{ fontFamily: 'var(--f-display)', fontWeight: 800, fontStretch: '100%', fontSize: height * 0.95, lineHeight: 1, letterSpacing: '-.03em' }}>kladde</span>
+    </span>
   );
 }

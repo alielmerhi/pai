@@ -1,4 +1,4 @@
-package de.elmerhi.pmai;
+package de.elmerhi.kladde;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">PMAI</string>
-    <string name="title_activity_main">PMAI</string>
-    <string name="package_name">de.elmerhi.pmai</string>
-    <string name="custom_url_scheme">de.elmerhi.pmai</string>
+    <string name="app_name">Kladde</string>
+    <string name="title_activity_main">Kladde</string>
+    <string name="package_name">de.elmerhi.kladde</string>
+    <string name="custom_url_scheme">de.elmerhi.kladde</string>
 </resources>
