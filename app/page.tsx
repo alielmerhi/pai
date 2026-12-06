@@ -120,7 +120,7 @@ export default function Chat() {
   // Neue Version erkennen (Startbildschirm-App lädt sonst die alte weiter)
   const [neu, setNeu] = useState(false);
   useEffect(() => {
-    const pruefe = () => apiFetch('/api/version', { cache: 'no-store' }).then(r => { if (r.status === 401) { zurAnmeldung(); throw new Error('401'); } return r.json(); }).then(d => { if (d.v && d.v !== process.env.NEXT_PUBLIC_VERSION) setNeu(true); }).catch(() => {});
+    const pruefe = () => apiFetch('/api/version', { cache: 'no-store' }).then(r => { if (r.status === 401) { zurAnmeldung('version'); throw new Error('401'); } return r.json(); }).then(d => { if (d.v && d.v !== process.env.NEXT_PUBLIC_VERSION) setNeu(true); }).catch(() => {});
     pruefe(); const t = setInterval(pruefe, 120000);
     const sicht = () => { if (document.visibilityState === 'visible') pruefe(); };
     document.addEventListener('visibilitychange', sicht);
@@ -143,7 +143,7 @@ export default function Chat() {
     try {
       for (let runde = 0; runde < 10; runde++) {
         const r = await apiFetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: verlauf, kontext: kontext(S, new Date()) }) });
-        if (r.status === 401) { zurAnmeldung(); return; }
+        if (r.status === 401) { zurAnmeldung('chat'); return; }
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Fehler');
         verlauf = [...verlauf, { role: 'assistant', content: d.content }];
@@ -270,7 +270,7 @@ export default function Chat() {
     try {
       const p = S.profil;
       const r = await apiFetch('/api/wissen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ beruf: p.beruf, branche: p.branche, ort: p.start.ort, arbeitsweise: p.arbeitsweise, nervt: p.nervt }) });
-      if (r.status === 401) { zurAnmeldung(); return; }
+      if (r.status === 401) { zurAnmeldung('wissen2'); return; }
       const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Einlesen hat nicht geklappt.');
       S.profil.wissen = { text: d.text, quellen: d.quellen || [], stand: new Date().toISOString() };
       speichern(S); setS({ ...S }); setEinlesen(''); zeige('Neu eingelesen');

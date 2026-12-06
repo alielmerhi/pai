@@ -10,4 +10,8 @@ export function api(url: string, init: RequestInit = {}) {
   return fetch(url, { ...init, headers, credentials: 'same-origin' });
 }
 // Bei 401: zur Anmeldung, danach zurück hierher
-export function zurAnmeldung() { zugangLoeschen(); location.href = '/login'; }
+// Grund wird angezeigt, damit sich Fehler eingrenzen lassen (keine persönlichen Daten)
+export function zurAnmeldung(woher = '') {
+  const grund = `${woher || 'api'}-401-k${hatZugang() ? 1 : 0}-s${(navigator as any).standalone ? 1 : 0}-v${process.env.NEXT_PUBLIC_VERSION}`;
+  zugangLoeschen(); location.href = '/login?grund=' + encodeURIComponent(grund);
+}
