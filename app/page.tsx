@@ -11,7 +11,7 @@ import { termineAm } from '@/lib/planung';
 import { Knopf, nachAktion, hinweise, auswaehlen, Statistik } from '@/lib/vorschlaege';
 import { ft, fdl } from '@/lib/zeit';
 import { Logo } from '@/components/Logo';
-import { api as apiFetch, zurAnmeldung } from '@/lib/zugang';
+import { api as apiFetch, zurAnmeldung, istAbgemeldet } from '@/lib/zugang';
 import { Einstellungen, Persoenlich } from '@/components/Einstellungen';
 import { AboBereich } from '@/components/AboBereich';
 import { Kontakt } from '@/components/Kontakt';
@@ -143,7 +143,7 @@ export default function Chat() {
     try {
       for (let runde = 0; runde < 10; runde++) {
         const r = await apiFetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: verlauf, kontext: kontext(S, new Date()) }) });
-        if (r.status === 401) { zurAnmeldung('chat'); return; }
+        if (await istAbgemeldet(r)) { zurAnmeldung('chat'); return; }
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Fehler');
         verlauf = [...verlauf, { role: 'assistant', content: d.content }];
@@ -270,7 +270,7 @@ export default function Chat() {
     try {
       const p = S.profil;
       const r = await apiFetch('/api/wissen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ beruf: p.beruf, branche: p.branche, ort: p.start.ort, arbeitsweise: p.arbeitsweise, nervt: p.nervt }) });
-      if (r.status === 401) { zurAnmeldung('wissen2'); return; }
+      if (await istAbgemeldet(r)) { zurAnmeldung('wissen2'); return; }
       const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Einlesen hat nicht geklappt.');
       S.profil.wissen = { text: d.text, quellen: d.quellen || [], stand: new Date().toISOString() };
       speichern(S); setS({ ...S }); setEinlesen(''); zeige('Neu eingelesen');

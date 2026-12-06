@@ -1,5 +1,5 @@
 'use client';
-import { api, zurAnmeldung } from '@/lib/zugang';
+import { api, zurAnmeldung, istAbgemeldet } from '@/lib/zugang';
 import { useEffect, useState } from 'react';
 import { Logo } from '@/components/Logo';
 import { WissenEditor } from '@/components/WissenEditor';
@@ -39,7 +39,7 @@ export function Einrichtung({ fertig, vorlage, abbrechen }: { fertig: (w: Einric
     setLernen({ status: 'laeuft', werte });
     try {
       const r = await api('/api/wissen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ beruf: werte.beruf, branche: werte.branche, ort: werte.start_ort, arbeitsweise: werte.arbeitsweise, nervt: werte.nervt }) });
-      if (r.status === 401) { zurAnmeldung('wissen'); return; }
+      if (await istAbgemeldet(r)) { zurAnmeldung('wissen'); return; }
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || 'Einlesen hat nicht geklappt.');
       setLernen({ status: 'fertig', werte, wissen: { text: d.text, quellen: d.quellen || [], stand: new Date().toISOString() }, suchen: d.suchen || [] });

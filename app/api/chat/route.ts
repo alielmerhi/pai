@@ -38,7 +38,8 @@ export async function POST(req: Request) {
   } catch (e: any) {
     const status = e?.status || 500;
     if (status === 400 && /web search/i.test(e?.message || '')) return Response.json({ error: 'Websuche ist in der Anthropic Console deaktiviert (Settings → Capabilities).' }, { status });
-    const msg = status === 401 ? 'API-Schlüssel ungültig.' : status === 429 ? 'Zu viele Anfragen oder Guthaben/Limit erreicht.' : status === 529 ? 'KI gerade überlastet – gleich nochmal.' : (e?.message || 'Fehler bei der KI');
-    return Response.json({ error: msg }, { status });
+    const msg = status === 401 || status === 403 ? 'Der KI-Schlüssel des Servers ist ungültig. Bitte dem Kladde-Team melden.' : status === 429 ? 'Zu viele Anfragen oder Guthaben/Limit erreicht.' : status === 529 ? 'KI gerade überlastet – gleich nochmal.' : (e?.message || 'Fehler bei der KI');
+    console.error('[chat] KI-Fehler', status, e?.message);
+    return Response.json({ error: msg }, { status: status === 401 || status === 403 ? 502 : status });
   }
 }

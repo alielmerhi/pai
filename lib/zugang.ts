@@ -15,3 +15,9 @@ export function zurAnmeldung(woher = '') {
   const grund = `${woher || 'api'}-401-k${hatZugang() ? 1 : 0}-s${(navigator as any).standalone ? 1 : 0}-v${process.env.NEXT_PUBLIC_VERSION}`;
   zugangLoeschen(); location.href = '/login?grund=' + encodeURIComponent(grund);
 }
+
+// Echte Abmeldung erkennt man an der Antwort der Zugangssperre, nicht an jeder 401
+export async function istAbgemeldet(r: Response) {
+  if (r.status !== 401) return false;
+  try { const d = await r.clone().json(); return d?.error === 'Nicht angemeldet'; } catch { return false; }
+}

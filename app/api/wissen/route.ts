@@ -46,6 +46,9 @@ export async function POST(req: Request) {
     return Response.json({ text, quellen: quellen.slice(0, 8), suchen });
   } catch (e: any) {
     const status = e?.status || 500;
-    return Response.json({ error: status === 429 ? 'Zu viele Anfragen – gleich nochmal.' : status === 529 ? 'KI gerade überlastet – gleich nochmal.' : 'Einlesen hat nicht geklappt.' }, { status });
+    // 401/403 vom KI-Anbieter heißt: Schlüssel ungültig – nicht „Nutzer abgemeldet“. Darum nie 401 weitergeben.
+    const msg = status === 401 || status === 403 ? 'Der KI-Schlüssel des Servers ist ungültig. Bitte dem Kladde-Team melden.' : status === 429 ? 'Zu viele Anfragen – gleich nochmal.' : status === 529 ? 'KI gerade überlastet – gleich nochmal.' : 'Einlesen hat nicht geklappt.';
+    console.error('[wissen] KI-Fehler', status, e?.message);
+    return Response.json({ error: msg }, { status: status === 401 || status === 403 ? 502 : status });
   }
 }
