@@ -97,8 +97,9 @@ function newGame(o) {
   return S;
 }
 function firstKoa(t) { const x = nextWhere(t + D, d => new Date(d).getDay() === 2, 19); push(x, 'koa', {}); }
-K.newGame = o => { S = newGame(o); K.S = S; return S; };
-K.load = s => { S = s; K.S = S; return S; };
+K.newGame = o => { S = newGame(o); K.S = S; if (K.localInit) K.localInit(); return S; };
+K.load = s => { S = s; K.S = S; if (K.localInit && !S.probs) K.localInit(); return S; };
+K.at = (t, h, m) => at(t, h, m || 0);
 
 /* ---------- Agenda ---------- */
 function push(t, k, d) {
@@ -185,6 +186,7 @@ function daily(t) {
   if (d.getDate() === 1) monthStep(t);
   if (d.getDay() === 1) weekStep(t);
   dayStep();
+  if (K.localDaily) K.localDaily(t);
 }
 function scheduleDay(t, from) {
   const d = new Date(t), wd = d.getDay(), wk = isoWeek(t), dom = d.getDate(), mon = d.getMonth();
@@ -393,6 +395,7 @@ function handle(e) {
     case 'btw': return bundestagswahl(false);
     case 'vgUrteil': return vgUrteil(d.id);
     case 'neuwahl': return bundestagswahl(true);
+    default: if (K.HANDLERS && K.HANDLERS[e.k]) return K.HANDLERS[e.k](d, e);
   }
 }
 

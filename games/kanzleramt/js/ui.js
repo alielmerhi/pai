@@ -95,7 +95,7 @@ function apptLabel(c) {
 }
 
 /* ---------- Gerüst ---------- */
-const VIEWS = [['lage', 'Lage'], ['post', 'Posteingang'], ['gesetze', 'Gesetze'], ['kalender', 'Kalender'], ['land', 'Deutschland'], ['parl', 'Parlament'], ['reg', 'Regierung'], ['eu', 'Europa'], ['wirt', 'Wirtschaft & Haushalt'], ['presse', 'Presse'], ['chronik', 'Chronik']];
+const VIEWS = [['lage', 'Lage'], ['post', 'Posteingang'], ['gesetze', 'Gesetze'], ['kalender', 'Kalender'], ['karte', 'Karte'], ['parl', 'Parlament'], ['reg', 'Regierung'], ['eu', 'Europa'], ['wirt', 'Wirtschaft & Haushalt'], ['presse', 'Presse'], ['chronik', 'Chronik']];
 const openItems = () => S.inbox.filter(x => !x.done && x.o);
 function render() {
   if (!S) return renderStart();
@@ -107,8 +107,9 @@ function render() {
   const stats = st('Zufrieden mit Regierung', fmt(ga, 0) + ' %', ga < 25) + st('Ihr Ansehen', fmt(S.me.pop, 0) + ' %', S.me.pop < 25) + st('Autorität', '', S.me.auth < 30, S.me.auth) + st('Kraft', '', S.me.energie < 25, S.me.energie) + st('Koalition', S.coal.alive ? fmt(S.coal.trust, 0) : 'zerbrochen', S.coal.trust < 30);
   app.innerHTML = `<header class="top"><div class="flag"></div><div class="topin"><div class="brand"><h1>Kanzleramt</h1><span class="clock" id="clock"></span></div><div class="stats">${stats}</div><div class="mstats">${stats}</div></div>
   <nav class="tabs" aria-label="Bereiche">${VIEWS.map(([k, l]) => `<button data-view="${k}" ${view === k ? 'aria-current="page"' : ''}>${l}${k === 'post' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join('')}</nav></header>
-  <div class="shell"><main id="main">${flash ? `<div class="card" style="border-color:var(--gold)">${esc(flash)}</div>` : ''}${VIEW_FN[view]()}</main><aside class="side">${side()}</aside></div>${DEV ? devBar() : ''}`;
+  <div class="shell ${view === 'karte' ? 'kfull' : ''}"><main id="main">${flash ? `<div class="card flash">${esc(flash)}</div>` : ''}${VIEW_FN[view]()}</main><aside class="side">${view === 'karte' ? kPanel() : side()}</aside></div>${DEV ? devBar() : ''}`;
   flash = '';
+  if (view === 'karte') kMount();
   tickClock();
   window.scrollTo(0, y);
   lastSeq = S.seq;
@@ -118,7 +119,9 @@ function side() {
   const items = openItems().sort((a, b) => a.due - b.due);
   const today = K.sod(K.now());
   const ev = [...dayEvents(today), ...dayEvents(today + D).map(x => Object.assign({}, x, { tom: 1 }))];
+  const pr = S.probs ? S.probs.filter(p => p.st === 'offen') : [], hot = pr.filter(p => p.sev >= 3).length;
   return `<div class="card"><h2>Zu entscheiden</h2>${items.length ? items.slice(0, 6).map(mailBtn).join('') : '<p class="sub">Keine offenen Vorgänge. Neue kommen über den Tag, oft mit Fristen von wenigen Stunden.</p>'}${items.length > 6 ? `<button class="btn alt sm" data-view="post">Alle ${items.length} anzeigen</button>` : ''}</div>
+  <div class="card"><div class="row sp"><h2 style="margin:0">Probleme vor Ort</h2><button class="btn alt sm" data-view="karte">Karte</button></div><p class="sub" style="margin:8px 0 0">${pr.length} offen${hot ? `, <b class="n">${hot} kritisch</b>` : ''}. ${pr.length ? 'Ungelöste Probleme verschlechtern die Stimmung in Kreis und Land.' : ''}</p>${pr.filter(p => p.sev >= 2).sort((a, b) => b.sev - a.sev || a.due - b.due).slice(0, 3).map(probRow).join('')}</div>
   <div class="card"><h2>Heute und morgen</h2>${ev.length ? `<ul class="agenda">${ev.map(x => `<li><span class="tm">${x.tom ? 'morgen' : tm(x.t)}</span><span>${esc(x.x)}</span></li>`).join('')}</ul>` : '<p class="sub">Keine festen Termine.</p>'}
   <div class="row sp" style="margin-top:10px"><span class="sub">Freie Zeitfenster heute: ${[0, 1, 2].filter(s => K.freeSlotToday() >= 0 && slotFree(K.dkey(K.now()), s) && K.slotTime(K.dkey(K.now()), s) + 3 * H > K.now()).length}</span><button class="btn alt sm" data-view="kalender">Kalender</button></div></div>`;
 }
@@ -165,6 +168,7 @@ function mailDetail(it) {
   if (it.law) body += `<button class="btn alt" data-law="${it.law}">Zum Gesetz</button>`;
   if (it.kind === 'bud') body += `<button class="btn alt" data-view="wirt">Zum Haushalt</button>`;
   if (it.dos) body += `<button class="btn alt" data-view="eu">Nach Europa</button>`;
+  if (it.prob) body += `<button class="btn alt" data-kp="${it.prob}">Auf der Karte zeigen</button>`;
   return `<div class="card">${body}</div>`;
 }
 
@@ -269,19 +273,324 @@ function bookDialog(day, s) {
   $('#bok').onclick = () => { const k = $('#bt').value, a = $('#ba') ? $('#ba').value : null; const r = K.book(k, a, day, s); if (r !== 'ok') { $('#berr').textContent = 'Nicht möglich: ' + r + '.'; return; } closeModal(); save(); render(); };
 }
 
-/* ---------- Deutschland ---------- */
-function vLand() {
-  const l = sel.land || 'NW', L = S.laender[l], LL = K.LAENDER[l], mp = K.mpOf(l), v = K.landPoll(l);
-  const modes = [['reg', 'Regierung'], ['mood', 'Stimmung für die Union'], ['wahl', 'Nächste Wahl']];
-  const resRows = (r) => Object.entries(r).filter(([p]) => p !== 'SON').sort((a, b) => b[1] - a[1]).map(([p, x]) => `<div class="pollrow"><span>${P[p].s}</span><div class="bar"><i style="width:${x / 45 * 100}%;background:${pc(p)}"></i><span class="thr" style="left:${5 / 45 * 100}%"></span></div><span class="num" style="text-align:right">${fmt(x)}</span></div>`).join('');
-  return `<div class="grid2 split" style="--cols:minmax(0,1fr) minmax(0,1fr)"><div class="card"><div class="row sp"><h2>Deutschland</h2></div><div class="row" style="margin-bottom:8px">${modes.map(([k, n]) => `<button class="btn sm ${sel.mapMode === k ? '' : 'alt'}" data-mapmode="${k}">${n}</button>`).join('')}</div><div class="map">${mapSVG(sel.mapMode)}</div>
-  <p class="sub small">${sel.mapMode === 'mood' ? 'Blau: Union liegt über dem letzten Landtagswahlergebnis, rot: darunter.' : sel.mapMode === 'wahl' ? 'Rot: Wahl in weniger als vier Monaten, gelb: innerhalb eines Jahres.' : 'Farbe der stärksten Partei in der Landesregierung. Tippen Sie auf ein Land.'}</p></div>
-  <div class="card"><div class="kick">${LL.v} Stimmen im Bundesrat · ${fmt(LL.pop)} Mio. Einwohner</div><h2>${esc(LL.n)}</h2>
+/* ---------- Karte: Europa → Land → Kreis → Regierungsviertel ---------- */
+const km = { lvl: 'eu', l: null, a: null, v: null, sel: null, mode: 'reg', cam: null, busy: false };
+const EUBB = [-1850, -2250, 2350, 1450];
+const kbb = {};
+const SEV = ['', 'angespannt', 'ernst', 'kritisch'];
+const resRows = (r, max = 45) => Object.entries(r).filter(([p]) => p !== 'SON' && r[p] >= .5).sort((a, b) => b[1] - a[1]).map(([p, x]) => `<div class="pollrow"><span>${P[p].s}</span><div class="bar"><i style="width:${Math.min(100, x / max * 100)}%;background:${pc(p)}"></i><span class="thr" style="left:${5 / max * 100}%"></span></div><span class="num" style="text-align:right">${fmt(x)}</span></div>`).join('');
+function pathBB(d) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const sub of d.split('M')) {
+    if (!sub) continue;
+    const n = sub.match(/-?\d*\.?\d+/g).map(Number); let x = n[0], y = n[1];
+    for (let i = 0; i < n.length; i += 2) { if (i) { x += n[i]; y += n[i + 1]; } if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  return [x0, y0, x1, y1];
+}
+function kreisBB(a) { const k = K.kreis(a), G = K.GEOL && K.GEOL[k.l]; if (!kbb[a] && G) kbb[a] = pathBB(G.k[a]); return kbb[a] || [k.c[0] - 15, k.c[1] - 15, k.c[0] + 15, k.c[1] + 15]; }
+const sitzXY = s => K.proj((km.v === 'bonn' && s.bonn ? s.bonn : s.g)[0], (km.v === 'bonn' && s.bonn ? s.bonn : s.g)[1]);
+function sitzeHier() {
+  if (km.v === 'berlin') return K.SITZE.filter(s => !s.ort);
+  if (km.v === 'bonn') return K.SITZE.filter(s => s.bonn);
+  return [];
+}
+function viertelBB(v) { const save = km.v; km.v = v; const xs = sitzeHier().map(sitzXY); km.v = save; const X = xs.map(p => p[0]), Y = xs.map(p => p[1]); return [Math.min(...X) - .35, Math.min(...Y) - .35, Math.max(...X) + .35, Math.max(...Y) + .35]; }
+function targetBB() {
+  if (km.lvl === 'viertel') return viertelBB(km.v);
+  if (km.lvl === 'kreis') return kreisBB(km.a);
+  if (km.lvl === 'land') return K.GEO.lbb[km.l];
+  const svg = $('#ksvg');
+  return svg && svg.clientWidth < 560 ? [-800, -950, 900, 800] : EUBB;
+}
+function fitCam(bb, pad = .08) {
+  const svg = $('#ksvg'), cw = svg ? svg.clientWidth || 600 : 600, ch = svg ? svg.clientHeight || 500 : 500;
+  let w = (bb[2] - bb[0]) * (1 + pad * 2), h = (bb[3] - bb[1]) * (1 + pad * 2); const cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2, a = cw / ch;
+  if (w / h < a) w = h * a; else h = w / a;
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+function applyCam() {
+  const svg = $('#ksvg'); if (!svg) return; const c = km.cam;
+  const cw = svg.clientWidth || 600, ch = svg.clientHeight || 500; if (Math.abs(c.w / c.h - cw / ch) > .01) { const cx = c.x + c.w / 2; c.w = c.h * cw / ch; c.x = cx - c.w / 2; }
+  svg.setAttribute('viewBox', `${c.x.toFixed(3)} ${c.y.toFixed(3)} ${c.w.toFixed(3)} ${c.h.toFixed(3)}`);
+  svg.style.setProperty('--k', (c.w / cw).toFixed(5));
+  svg.classList.toggle('deep', c.w / cw < 2.5);
+}
+let animT = 0;
+function animateTo(cam, ms = 650) {
+  const c0 = Object.assign({}, km.cam), t0 = performance.now(), id = ++animT;
+  const step = now => {
+    if (id !== animT) return;
+    const u = Math.min(1, (now - t0) / ms), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    const w = Math.exp(Math.log(c0.w) + (Math.log(cam.w) - Math.log(c0.w)) * e), h = w * c0.h / c0.w;
+    const cx = (c0.x + c0.w / 2) + ((cam.x + cam.w / 2) - (c0.x + c0.w / 2)) * e, cy = (c0.y + c0.h / 2) + ((cam.y + cam.h / 2) - (c0.y + c0.h / 2)) * e;
+    km.cam = { x: cx - w / 2, y: cy - h / 2, w, h }; applyCam();
+    if (u < 1) requestAnimationFrame(step); else kLabels();
+  };
+  requestAnimationFrame(step);
+}
+async function kGo(lvl, arg, keepSel) {
+  if (lvl === 'land' || lvl === 'kreis') {
+    const l = lvl === 'land' ? arg : K.kreis(arg).l;
+    if (!(K.GEOL && K.GEOL[l])) { km.busy = true; render(); try { await K.loadLand(l); } catch (e) { km.busy = false; flash = 'Kartendaten konnten nicht geladen werden.'; return render(); } km.busy = false; }
+    km.l = l; km.a = lvl === 'kreis' ? arg : null; km.v = null;
+  } else if (lvl === 'viertel') { km.v = arg; km.l = arg === 'bonn' ? 'NW' : 'BE'; km.a = arg === 'bonn' ? '05314' : '11000'; if (!(K.GEOL && K.GEOL[km.l])) await K.loadLand(km.l); }
+  else { km.l = null; km.a = null; km.v = null; }
+  km.lvl = lvl; if (!keepSel) km.sel = null;
+  if (km.mode === 'wahl' && lvl !== 'eu') km.mode = 'reg';
+  view = 'karte'; render();
+  animateTo(fitCam(targetBB()));
+}
+K.kGo = kGo;
+
+function landFill(l) {
+  const L = S.laender[l];
+  if (km.mode === 'mood') { const v = K.landPoll(l), own = (v.VU || 0) + (v.BVP || 0), old = (L.res.VU || 0) + (L.res.BVP || 0), d = Math.max(-8, Math.min(8, own - old)); return d >= 0 ? `rgba(47,134,209,${.25 + d / 10})` : `rgba(212,32,44,${.25 - d / 10})`; }
+  if (km.mode === 'wahl') { const days = (L.next - K.now()) / D; return days < 120 ? '#d4202c' : days < 365 ? '#f2b705' : '#9a9aa6'; }
+  if (km.mode === 'prob') return probFill(S.probs.filter(p => p.st === 'offen' && p.l === l && p.k === 'kr').reduce((t, p) => t + p.sev, 0) / 3);
+  return pc(landLead(l));
+}
+function probFill(n) { return n <= 0 ? 'var(--k-calm)' : n < 1.5 ? '#f2c94c' : n < 3 ? '#f2994a' : '#d4202c'; }
+function kreisFill(a) {
+  if (km.mode === 'mood') { const m = S.kr[a] || 0, d = Math.max(-12, Math.min(12, m)); return d >= 0 ? `rgba(47,134,209,${.18 + d / 16})` : `rgba(212,32,44,${.18 - d / 16})`; }
+  if (km.mode === 'prob') return probFill(S.probs.filter(p => p.st === 'offen' && p.a === a && p.k === 'kr').reduce((t, p) => t + p.sev, 0));
+  if (km.mode === 'reg') { const v = K.kreisPoll(a); const top = Object.entries(v).filter(([p]) => p !== 'SON').sort((x, y) => y[1] - x[1]); return pc(top[0][0]); }
+  return 'var(--k-calm)';
+}
+function kreisOp(a) { if (km.mode !== 'reg') return 1; const v = Object.values(K.kreisPoll(a)).sort((x, y) => y - x); return Math.min(1, .45 + (v[0] - v[1]) / 25).toFixed(2); }
+function pinSVG(p) {
+  const done = p.st !== 'offen', cls = done ? (p.st === 'esk' ? 'pin esk' : 'pin ok') : 'pin s' + p.sev;
+  const sel = km.sel && km.sel.p === p.id ? ' sel' : '';
+  const glyph = done ? (p.st === 'esk' ? '<path d="M-3.5 -19.5l7 7M3.5 -19.5l-7 7"/>' : '<path d="M-4 -16l3 3 5-6"/>') : '<path d="M0 -21v6M0 -12.5v.5"/>';
+  return `<g class="${cls}${sel}" data-p="${p.id}" transform="translate(${p.x} ${p.y})"><g class="sc"><path class="b" d="M0 0C-5-7-9-11-9-16a9 9 0 1 1 18 0c0 5-4 9-9 16z"/><g class="g">${glyph}</g></g><title>${esc(K.probText(p))}</title></g>`;
+}
+function sitzSVG(s, label) {
+  const [x, y] = sitzXY(s), n = s.mini ? S.probs.filter(p => p.st === 'offen' && p.m === s.mini).length : 0;
+  const sel = km.sel && km.sel.s === s.id ? ' sel' : '';
+  return `<g class="sitz ${s.k || 'mini'}${sel}" data-s="${s.id}" transform="translate(${x.toFixed(3)} ${y.toFixed(3)})"><g class="sc"><path class="b" d="M-8 6h16v-9l-8-6-8 6z"/><path class="w" d="M-4 6v-6h3v6M1 0h3v3h-3z"/>${n ? `<circle class="n" cx="8" cy="-8" r="5.5"/><text class="nt" x="8" y="-5.2" text-anchor="middle">${n}</text>` : ''}${label ? `<text class="lab" x="11" y="4">${esc(label)}</text>` : ''}</g><title>${esc(s.n)}</title></g>`;
+}
+function vtSVG(v) {
+  const [x, y] = v === 'bonn' ? K.proj(7.11, 50.71) : K.proj(13.377, 52.517), n = S.probs.filter(p => p.st === 'offen' && p.k === 'mini').length;
+  return `<g class="sitz bund" data-vt="${v}" transform="translate(${x.toFixed(2)} ${y.toFixed(2)})"><g class="sc"><path class="b" d="M-11 8h22v-12l-11-8-11 8z"/><path class="w" d="M-6 8v-8h4v8M2 0h4v4h-4z"/>${v === 'berlin' && n ? `<circle class="n" cx="11" cy="-10" r="6"/><text class="nt" x="11" y="-7" text-anchor="middle">${n}</text>` : ''}<text class="lab big" x="15" y="5">${v === 'bonn' ? 'Bundesviertel Bonn' : 'Regierungsviertel'}</text></g></g>`;
+}
+function buildMap() {
+  const G = K.GEO, lvl = km.lvl, deep = lvl !== 'eu';
+  let o = '<g class="ctry">';
+  for (const c in G.eu) { const cls = K.EU[c] ? 'eu' : K.KANDIDAT.includes(c) ? 'kand' : 'oth'; o += `<path d="${G.eu[c]}" class="${cls}${km.sel && km.sel.c === c ? ' sel' : ''}" data-c="${c}"/>`; }
+  o += '</g><g class="laender">';
+  for (const l in G.la) {
+    if (deep && l === km.l) continue;
+    o += deep ? `<path d="${G.la[l]}" class="nb" data-l="${l}"><title>${esc(K.LAENDER[l].n)}</title></path>` : `<path d="${G.la[l]}" style="fill:${landFill(l)}" data-l="${l}"><title>${esc(K.LAENDER[l].n)}</title></path>`;
+  }
+  o += '</g>';
+  if (deep && K.GEOL && K.GEOL[km.l]) {
+    const GL = K.GEOL[km.l];
+    o += '<g class="kreise">';
+    for (const a in GL.k) {
+      const dim = lvl !== 'land' && a !== km.a, city = lvl === 'viertel';
+      o += `<path d="${GL.k[a]}" style="fill:${city ? 'var(--k-city)' : dim ? 'var(--k-nb)' : kreisFill(a)};fill-opacity:${city || dim ? 1 : kreisOp(a)}" class="${a === km.a ? 'cur' : ''}${city ? ' city' : ''}" data-a="${a}"><title>${esc(K.kreis(a).n)}</title></path>`;
+    }
+    o += '</g>';
+    if (km.a === '11000' || km.a === '05314') o += stadtbild(km.a === '11000' ? 'berlin' : 'bonn');
+  }
+  o += '<g id="klab"></g><g class="marks">';
+  if (lvl === 'eu') for (const p of S.probs) { if (p.st === 'offen' && p.k === 'kr') o += `<circle class="dotp s${p.sev}" cx="${p.x}" cy="${p.y}" data-p="${p.id}"/>`; }
+  if (lvl === 'land' || lvl === 'kreis') {
+    if (km.l === 'BE') o += vtSVG('berlin');
+    if (lvl === 'kreis' && km.a === '05314') o += vtSVG('bonn');
+    for (const s of K.SITZE) if (s.ort) { const [x, y] = K.proj(s.g[0], s.g[1]); const k = K.GEO.kr.find(q => q.l === km.l && Math.abs(q.c[0] - x) < 30 && Math.abs(q.c[1] - y) < 30); if (k) o += sitzSVG(s, ''); }
+    for (const p of S.probs) if (p.k === 'kr' && p.l === km.l && (lvl === 'land' ? p.st === 'offen' : p.a === km.a)) o += pinSVG(p);
+  }
+  if (lvl === 'viertel') {
+    for (const s of sitzeHier()) o += sitzSVG(s, '');
+    if (km.v === 'berlin') for (const p of S.probs) if (p.k === 'mini' && (p.st === 'offen' || p.rt > K.now() - 7 * D)) { const s = K.SITZE.find(q => q.mini === p.m) || K.SITZE[0]; const [x, y] = sitzXY(s); o += pinSVG(Object.assign({}, p, { x: x + .09, y: y - .04 })); }
+  }
+  o += '</g>';
+  return o;
+}
+const GEOSTADT = {
+  berlin: { w: [[[13.300, 52.527], [13.316, 52.522], [13.326, 52.519], [13.336, 52.5185], [13.343, 52.521], [13.352, 52.5228], [13.360, 52.5218], [13.3665, 52.5222], [13.3712, 52.5228], [13.3755, 52.5208], [13.381, 52.5203], [13.387, 52.5208], [13.393, 52.5203], [13.398, 52.519], [13.4005, 52.5165], [13.403, 52.5135], [13.408, 52.5118], [13.416, 52.5112], [13.424, 52.5105], [13.435, 52.506], [13.447, 52.5005], [13.462, 52.494]],
+                  [[13.326, 52.511], [13.338, 52.5085], [13.350, 52.5058], [13.362, 52.5048], [13.374, 52.5027], [13.388, 52.4997], [13.403, 52.4975], [13.418, 52.4955], [13.432, 52.4972], [13.446, 52.5005]]],
+            g: [[[13.3355, 52.5152], [13.3505, 52.5168], [13.3758, 52.5168], [13.3768, 52.5118], [13.3735, 52.5098], [13.3500, 52.5092], [13.3365, 52.5112]]],
+            l: [[13.3777, 52.5163, 'Brandenburger Tor'], [13.3462, 52.5142, 'Tiergarten'], [13.3755, 52.5219, 'Spree']] },
+  bonn: { w: [[[7.085, 50.775], [7.097, 50.760], [7.108, 50.746], [7.118, 50.734], [7.128, 50.724], [7.138, 50.714], [7.150, 50.702], [7.160, 50.691], [7.170, 50.678]]], g: [[[7.115, 50.718], [7.126, 50.722], [7.130, 50.716], [7.120, 50.712]]], l: [[7.143, 50.718, 'Rhein'], [7.121, 50.716, 'Rheinaue']] }
+};
+function stadtbild(v) {
+  const G = GEOSTADT[v], pt = q => K.proj(q[0], q[1]).map(n => n.toFixed(3)).join(' ');
+  return `<g class="stadt">${G.g.map(r => `<path class="park" d="M${r.map(pt).join('L')}z"/>`).join('')}${G.w.map(r => `<path class="fluss ${v}" d="M${r.map(pt).join('L')}"/>`).join('')}</g>`;
+}
+function kLabels() {
+  const svg = $('#ksvg'), g = $('#klab'); if (!svg || !g) return;
+  const c = km.cam, k = c.w / (svg.clientWidth || 600), G = K.GEO, inView = (x, y) => x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h;
+  const items = [], dots = [];
+  const lab = (x, y, t, cls, pr, off, size) => items.push({ x, y, t, cls, pr, off: off || 0, fs: size || 12 });
+  if (km.lvl === 'eu') {
+    if (k > 1.2) for (const cc in G.eul) { const n = cc === 'GB' ? 'Großbritannien' : K.EU[cc] ? K.EU[cc][0] : K.STAATEN_N[cc]; if (!n || (!K.EU[cc] && !['GB', 'CH', 'NO', 'UA', 'TR', 'RS', 'BY', 'IS'].includes(cc)) || ['LU', 'MT', 'CY'].includes(cc)) continue; const [x, y] = G.eul[cc]; if (inView(x, y)) lab(x, y, n, 'lc', 1e7 * (K.EU[cc] ? K.EU[cc][1] + 5 : 3), 0); }
+    if (k < 2.2) for (const l in G.lal) { const p = G.lal[l]; lab(p[0], p[1], k < .9 ? K.LAENDER[l].n : l, 'll', 9e8, 0, 11); }
+    if (k < 1.6) for (const kr of G.kr) for (const t of kr.o) if (t[3] > 250000 * k * k && inView(t[1], t[2])) { dots.push(t); lab(t[1], t[2], t[0], '', t[3], 4); }
+  } else if (K.GEOL && K.GEOL[km.l]) {
+    const GL = K.GEOL[km.l];
+    for (const l in G.lal) if (l !== km.l) { const p = G.lal[l]; if (inView(p[0], p[1]) && k > .25) lab(p[0], p[1], K.LAENDER[l].n, 'ln', 5e8, 0, 13); }
+    if (km.lvl === 'viertel') {
+      for (const s of sitzeHier()) { const [x, y] = sitzXY(s); lab(x, y, s.mini ? K.MINIS[s.mini] : s.n.split(',')[0], 'sl', s.mini ? 2e9 : 3e9, 10, 12.5); }
+      for (const q of GEOSTADT[km.v].l) { const [x, y] = K.proj(q[0], q[1]); if (inView(x, y)) lab(x, y, q[2], 'gl', 1e9, 0, 12); }
+    } else {
+      for (const s of K.SITZE) if (s.ort && km.lvl === 'kreis') { const [x, y] = K.proj(s.g[0], s.g[1]); if (inView(x, y)) lab(x, y, s.n.split(',')[0], 'sl', 3e9, 10, 12); }
+      const arr = []; for (const a in GL.o) { if (km.lvl !== 'land' && a !== km.a && k < .2) continue; for (const t of GL.o[a]) if (inView(t[1], t[2])) arr.push(t); }
+      arr.sort((x, y) => y[3] - x[3]);
+      let shown = 0; for (const t of arr) { if (t[3] < 30000 * k * k && shown > 6) break; dots.push(t); lab(t[1], t[2], t[0], t[4] ? 'dist' : '', t[3], 4); shown++; if (shown > 180) break; }
+    }
+  }
+  // Platzierung ohne Überlappung (Pixelraum)
+  const placed = [], hit = (b) => placed.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+  for (const el of svg.querySelectorAll('.marks > g')) { const r = el.getBoundingClientRect(), R = svg.getBoundingClientRect(); if (r.width && r.width < 60) placed.push([r.left - R.left, r.top - R.top, r.right - R.left, r.bottom - R.top]); }
+  for (const t of dots) { const px = (t[1] - c.x) / k, py = (t[2] - c.y) / k, r = Math.max(1.6, Math.min(5.5, Math.sqrt(t[3]) / 110)); placed.push([px - r, py - r, px + r, py + r]); }
+  items.sort((a, b) => b.pr - a.pr);
+  let o = dots.map(t => `<g class="town" transform="translate(${t[1]} ${t[2]})"><g class="sc"><circle r="${Math.max(1.6, Math.min(5.5, Math.sqrt(t[3]) / 110)).toFixed(1)}"/></g></g>`).join('');
+  for (const it of items) {
+    const px = (it.x - c.x) / k, py = (it.y - c.y) / k, w = it.t.length * it.fs * .56 + 4, h = it.fs + 3;
+    const cand = it.off ? [[px + it.off + 2, py - h / 2], [px - it.off - 2 - w, py - h / 2], [px - w / 2, py - it.off - h - 1], [px - w / 2, py + it.off + 1]] : [[px - w / 2, py - h / 2]];
+    let pos = null; for (const q of cand) { const b = [q[0], q[1], q[0] + w, q[1] + h]; if (!hit(b)) { pos = q; placed.push(b); break; } }
+    if (!pos) continue;
+    o += `<g transform="translate(${it.x} ${it.y})"><g class="sc"><text class="${it.cls}" x="${(pos[0] - px + 2).toFixed(1)}" y="${(pos[1] - py + h - 4).toFixed(1)}" style="font-size:${it.fs}px">${esc(it.t)}</text></g></g>`;
+  }
+  g.innerHTML = o;
+}
+function town(t, k, lab = true) { const r = Math.max(1.6, Math.min(5.5, Math.sqrt(t[3]) / 110)); return `<g class="town" transform="translate(${t[1]} ${t[2]})"><g class="sc"><circle r="${r.toFixed(1)}"/>${lab ? `<text x="${(r + 3).toFixed(1)}" y="4">${esc(t[0])}</text>` : ''}</g></g>`; }
+
+function kMount() {
+  const svg = $('#ksvg'); if (!svg) return;
+  if (!km.cam) km.cam = fitCam(targetBB());
+  applyCam(); kLabels();
+  const pts = new Map(); let moved = 0, start = null, downT = null, pinch = null, lblT = 0;
+  const settle = () => { clearTimeout(lblT); lblT = setTimeout(kLabels, 120); };
+  const toMap = (px, py) => { const r = svg.getBoundingClientRect(), c = km.cam; return [c.x + (px - r.left) / r.width * c.w, c.y + (py - r.top) / r.height * c.h]; };
+  const zoomAt = (px, py, f) => { const [mx, my] = toMap(px, py), c = km.cam, w = Math.max(.25, Math.min(7000, c.w * f)), s = w / c.w; km.cam = { x: mx - (mx - c.x) * s, y: my - (my - c.y) * s, w, h: c.h * s }; animT++; applyCam(); settle(); };
+  svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * .0016)); }, { passive: false });
+  svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; start = [e.clientX, e.clientY]; downT = e.target; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  svg.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 1) { const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; moved += Math.abs(dx) + Math.abs(dy); if (moved < 5) return; const r = svg.getBoundingClientRect(), c = km.cam; km.cam = Object.assign({}, c, { x: c.x - dx / r.width * c.w, y: c.y - dy / r.height * c.h }); animT++; applyCam(); settle(); }
+    else if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); moved += 10; zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch / d); pinch = d; }
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (e.type === 'pointerup' && pts.size === 0 && moved < 6 && downT) kTap(downT); if (!pts.size) downT = null; };
+  svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+}
+function kTap(t) {
+  const el = t.closest('[data-p],[data-vt],[data-s],[data-a],[data-l],[data-c]'); if (!el) return;
+  const d = el.dataset;
+  if (d.p) { const p = S.probs.find(x => x.id === +d.p); if (!p) return; if (p.k === 'mini') return kGo('viertel', 'berlin').then(() => { km.sel = { p: p.id }; render(); }); if (km.lvl === 'kreis' && km.a === p.a) { km.sel = { p: p.id }; return render(); } km.sel = { p: p.id }; return kGo('kreis', p.a, true); }
+  if (d.vt) return kGo('viertel', d.vt);
+  if (d.s) { const s = K.SITZE.find(x => x.id === d.s); km.sel = { s: d.s }; if (s.ort && km.lvl !== 'kreis') { const [x, y] = K.proj(s.g[0], s.g[1]); const kr = K.GEO.kr.filter(q => q.t === 'S').sort((p, q) => Math.hypot(p.c[0] - x, p.c[1] - y) - Math.hypot(q.c[0] - x, q.c[1] - y))[0]; return kGo('kreis', kr.a, true); } return render(); }
+  if (d.a) { if (km.lvl === 'kreis' && km.a === d.a) { km.sel = null; return render(); } return kGo('kreis', d.a); }
+  if (d.l) return kGo('land', d.l);
+  if (d.c) { if (km.lvl !== 'eu') { km.sel = { c: d.c }; return kGo('eu', null, true); } km.sel = { c: d.c }; return render(); }
+}
+
+function vKarte() {
+  const crumbs = [['eu', null, 'Europa']];
+  if (km.l) crumbs.push(['land', km.l, K.LAENDER[km.l].n]);
+  if (km.a && km.lvl !== 'land' && !(km.a === '11000' && km.lvl === 'viertel')) crumbs.push(['kreis', km.a, K.kreis(km.a).n]);
+  if (km.lvl === 'viertel') crumbs.push(['viertel', km.v, km.v === 'bonn' ? 'Bundesviertel' : 'Regierungsviertel']);
+  const modes = km.lvl === 'eu' ? [['reg', 'Landesregierungen'], ['mood', 'Stimmung'], ['prob', 'Probleme'], ['wahl', 'Wahltermine']] : km.lvl === 'viertel' ? [] : [['reg', 'Stärkste Partei'], ['mood', 'Stimmung'], ['prob', 'Probleme']];
+  const legend = km.lvl === 'eu' ? (km.mode === 'reg' ? 'Bundesländer: Partei der Regierungschefin oder des Regierungschefs. Punkte: offene Probleme.' : km.mode === 'mood' ? 'Blau: Union über dem letzten Landtagswahlergebnis, rot: darunter.' : km.mode === 'prob' ? 'Je röter, desto mehr ungelöste Probleme.' : 'Rot: Landtagswahl in weniger als vier Monaten, gelb: binnen eines Jahres.')
+    : km.lvl === 'viertel' ? 'Dienstsitze der Bundesregierung. Zahlen: offene Probleme im Haus.' : km.mode === 'reg' ? 'Modellrechnung: stärkste Partei bei einer Bundestagswahl. Kräftige Farbe heißt klarer Vorsprung.' : km.mode === 'mood' ? 'Stimmung gegenüber der Bundesregierung, geprägt von gelösten und liegengebliebenen Problemen.' : 'Ungelöste Probleme, gewichtet nach Schwere.';
+  return `<div class="card kcard"><div class="kbar"><nav class="crumbs" aria-label="Kartenebene">${crumbs.map(([lv, arg, n], i) => i === crumbs.length - 1 ? `<b>${esc(n)}</b>` : `<button class="lnk" data-kgo="${lv}" data-arg="${arg || ''}">${esc(n)}</button><span aria-hidden="true">›</span>`).join('')}</nav>
+  <div class="row">${modes.map(([k, n]) => `<button class="btn sm ${km.mode === k ? '' : 'alt'}" data-kmode="${k}">${n}</button>`).join('')}</div></div>
+  <div class="kwrap"><svg id="ksvg" class="kmap" role="img" aria-label="Karte">${buildMap()}</svg>
+  <div class="kzoom"><button data-kz="0.6" aria-label="Hineinzoomen">+</button><button data-kz="1.6" aria-label="Herauszoomen">−</button><button data-kgo="eu" data-arg="" aria-label="Ganz Europa" class="home">EU</button></div>${km.busy ? '<div class="kload">Karte lädt …</div>' : ''}</div>
+  <p class="sub small" style="margin:8px 0 0">${legend} Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen, Tippen zum Hineingehen.</p></div>`;
+}
+function kPanel() {
+  const s = km.sel;
+  if (s && s.p) return panelProb(s.p);
+  if (s && s.s) return panelSitz(s.s);
+  if (s && s.c) return panelCountry(s.c);
+  if (km.lvl === 'viertel') return panelViertel();
+  if (km.lvl === 'kreis') return panelKreis(km.a);
+  if (km.lvl === 'land') return panelLand(km.l);
+  return panelEU();
+}
+const probRow = p => `<button class="mail ${p.st === 'offen' ? 'unread' : 'done'}" data-kp="${p.id}"><div class="t">${esc(K.probText(p))}</div><div class="m"><span>${esc(p.k === 'kr' ? p.kn + ', ' + K.LAENDER[p.l].n : 'Ministerium: ' + p.kn)}</span>${p.st === 'offen' ? `<span class="due ${p.sev >= 3 ? 'hot' : ''}">${SEV[p.sev]} · <span data-left="${p.due}">${esc(left(p.due))}</span></span>` : `<span>${p.st === 'ok' ? 'gelöst' : p.st === 'weg' ? 'vor Ort gelöst' : 'eskaliert'}</span>`}</div></button>`;
+function panelEU() {
+  const open = S.probs.filter(p => p.st === 'offen').sort((a, b) => b.sev - a.sev || a.due - b.due);
+  return `<div class="card"><div class="kick">Europa</div><h2>Lage auf der Karte</h2><p class="sub">Tippen Sie auf ein Bundesland, um hineinzuzoomen, dann auf einen Kreis oder eine Stadt. In Berlin und Bonn finden Sie die Ministerien. Europäische Staaten zeigen ihr Verhältnis zu Deutschland.</p>
+  <h3>Offene Probleme (${open.length})</h3>${open.slice(0, 8).map(probRow).join('') || '<p class="sub">Keine.</p>'}
+  <h3>Bundesländer</h3><div class="row">${Object.keys(K.LAENDER).map(l => `<button class="chip lnk" data-kgo="land" data-arg="${l}">${esc(K.LAENDER[l].n)}</button>`).join('')}</div>
+  <h3>Regierungssitze</h3><div class="row"><button class="btn sm alt" data-kgo="viertel" data-arg="berlin">Regierungsviertel Berlin</button><button class="btn sm alt" data-kgo="viertel" data-arg="bonn">Bundesviertel Bonn</button></div></div>`;
+}
+function panelCountry(c) {
+  const eu = K.EU[c], n = eu ? eu[0] : (K.STAATEN_N[c] || c), rel = S.rel[c];
+  const open = K.DOSSIERS.filter(d => !S.dos[d.id].done && S.dos[d.id].t > K.now());
+  return `<div class="card"><button class="x" data-ksel="" aria-label="Schließen" style="float:right">×</button><div class="kick">${eu ? 'Mitglied der EU' : K.KANDIDAT.includes(c) ? 'Beitrittskandidat' : 'Nicht in der EU'}</div><h2>${esc(n)}</h2>
+  ${eu ? `<div class="kv"><span>Anteil an der EU-Bevölkerung</span><b>${fmt(eu[1])} %</b></div><div class="kv"><span>Stimme im Rat</span><b>1 von 27</b></div>` : ''}
+  ${rel != null ? `<div class="kv"><span>Verhältnis zu Deutschland</span><b>${fmt(rel, 0)} / 100</b></div><div class="bar"><i style="width:${rel}%;background:var(--ink)"></i></div>` : ''}
+  ${eu && open.length ? `<h3>Haltung zu offenen Dossiers</h3>${open.map(d => { const f = K.euForecast(d.id), r = f.res[c], ds = S.dos[d.id]; return `<div class="kv"><span>${esc(d.t)}<div class="sub small">Abstimmung ${esc(K.fmtDay(ds.t))}</div></span><span class="row"><b class="${r === 'ja' ? 'p' : r === 'nein' ? 'n' : ''}">${r === 'ja' ? 'dafür' : r === 'nein' ? 'dagegen' : 'offen'}</b>${ds.pos && ds.pos !== 'enth' && r !== (ds.pos === 'nein' ? 'nein' : 'ja') ? `<button class="btn sm alt" data-lobby="${d.id}" data-c="${c}">Anrufen</button>` : ''}</span></div>`; }).join('')}` : ''}
+  ${K.STAATEN[c] ? `<button class="btn sm alt" data-view="kalender">Reise nach ${esc(K.STAATEN[c])} planen</button>` : ''}</div>`;
+}
+function panelLand(l) {
+  const L = S.laender[l], LL = K.LAENDER[l], mp = K.mpOf(l), v = K.landPoll(l);
+  const probs = S.probs.filter(p => p.l === l && p.k === 'kr' && p.st === 'offen').sort((a, b) => b.sev - a.sev);
+  return `<div class="card"><div class="kick">${LL.v} Stimmen im Bundesrat · ${fmt(LL.pop)} Mio. Einwohner · Hauptstadt ${esc(K.HAUPTSTADT[l])}</div><h2>${esc(LL.n)}</h2>
   <div class="row">${L.coal.map(p => `<span class="chip"><i class="dot" style="background:${pc(p)}"></i>${esc(P[p].n)}</span>`).join('')}</div>
-  ${mp ? `<div class="from">${ava(mp.id, 56)}<div><b>${esc(mp.n)}</b><div class="sub small">${esc(S.people[mp.id].r)} · ${esc(P[mp.p] ? P[mp.p].s : '')}</div><div class="small">Verhältnis zu Ihnen: <b>${fmt(mp.rel, 0)}</b>/100</div></div></div>` : ''}
+  ${mp ? `<div class="from">${ava(mp.id, 52)}<div><b>${esc(mp.n)}</b><div class="sub small">${esc(S.people[mp.id].r)} · ${esc(P[mp.p] ? P[mp.p].s : '')}</div><div class="small">Verhältnis zu Ihnen: <b>${fmt(mp.rel, 0)}</b>/100</div></div></div>` : ''}
   <div class="row"><button class="btn sm alt" data-view="kalender">Besuch planen</button>${sample && mp ? `<button class="btn sm" data-talk="${mp.id}">Anrufen</button>` : ''}</div>
-  <h3>Landtagswahl am ${esc(K.fmtDay(L.next))}</h3><p class="sub small">Projektion nach heutiger Bundesstimmung${L.visits.length ? ', ' + L.visits.length + ' Besuche von Ihnen' : ''}:</p>${resRows(v)}
-  <h3>Letztes Ergebnis</h3>${resRows(L.res)}</div></div>`;
+  <h3>Offene Probleme (${probs.length})</h3>${probs.slice(0, 8).map(probRow).join('') || '<p class="sub small">Ruhige Lage.</p>'}
+  <h3>Landtagswahl am ${esc(K.fmtDay(L.next))}</h3><p class="sub small">Projektion${L.visits.length ? ', ' + L.visits.length + ' Besuche von Ihnen' : ''}:</p>${resRows(v)}
+  <h3>Letztes Ergebnis</h3>${resRows(L.res)}</div>`;
+}
+function panelKreis(a) {
+  const k = K.kreis(a), GL = K.GEOL && K.GEOL[k.l], towns = GL ? GL.o[a] : k.o, m = S.kr[a] || 0;
+  const probs = S.probs.filter(p => p.a === a && p.k === 'kr').sort((x, y) => (x.st !== 'offen') - (y.st !== 'offen') || y.sev - x.sev);
+  const sitze = a === '11000' ? [['berlin', 'Regierungsviertel']] : a === '05314' ? [['bonn', 'Bundesviertel Bonn']] : [];
+  const orte = K.SITZE.filter(s => s.ort).filter(s => { const [x, y] = K.proj(s.g[0], s.g[1]); return Math.hypot(k.c[0] - x, k.c[1] - y) < 9 && k.t === 'S'; });
+  return `<div class="card"><div class="kick">${k.t === 'S' ? 'Kreisfreie Stadt' : 'Landkreis'} · ${esc(K.LAENDER[k.l].n)}</div><h2>${esc(k.n)}</h2>
+  <div class="kv"><span>Einwohner</span><b>${k.p.toLocaleString('de-DE')}</b></div>${k.t !== 'S' ? `<div class="kv"><span>Kreisstadt</span><b>${esc(k.s || k.n)}</b></div>` : ''}<div class="kv"><span>${k.t === 'S' ? 'Stadtteile und Orte' : 'Städte und Gemeinden'} (ab 1.000 Einw.)</span><b>${towns.length}</b></div>
+  <div class="kv"><span>Stimmung gegenüber der Bundesregierung</span><b class="${m < -2 ? 'n' : m > 2 ? 'p' : ''}">${m > 2 ? 'gut' : m < -6 ? 'wütend' : m < -2 ? 'gereizt' : 'neutral'}</b></div>
+  ${sitze.map(([v, n]) => `<button class="btn" data-kgo="viertel" data-arg="${v}" style="margin:8px 0">${esc(n)} betreten</button>`).join('')}${orte.map(s => `<button class="btn sm alt" data-ks="${s.id}">${esc(s.n)}</button>`).join(' ')}
+  <h3>Probleme vor Ort</h3>${probs.map(probRow).join('') || '<p class="sub small">Derzeit nichts, was bis nach Berlin dringt.</p>'}
+  <h3>Modellrechnung Bundestagswahl</h3>${resRows(K.kreisPoll(a), 50)}
+  <h3>Größte Orte</h3><div class="small">${towns.slice(0, 12).map(t => `${esc(t[0])} <span class="sub">${t[3].toLocaleString('de-DE')}</span>`).join(' · ')}</div></div>`;
+}
+function panelProb(id) {
+  const p = S.probs.find(x => x.id === id); if (!p) return panelEU();
+  const tpl = K.probTpl(p), min = tpl.mini === 'kanzleramt' ? 'p_stern' : K.minister(tpl.mini || p.m), mp = K.mpOf(p.l);
+  const kind = o => o.k === 'bund' ? 'Bundesmittel: ' + (o.c >= 1 ? fmt(o.c, 1) + ' Mrd. €' : Math.round(o.c * 1000) + ' Mio. €') + ' einmalig' : o.k === 'slot' ? 'Belegt heute ein Zeitfenster, kostet Kraft' : o.k === 'land' ? 'Land in der Pflicht' + (mp ? ', ' + mp.n + ' wird gefragt' : '') : o.k === 'mini' ? (min ? K.pname(min) + ' kümmert sich' : 'Ministerium kümmert sich') : 'Nichts tun. Vielleicht löst es sich, vielleicht eskaliert es.';
+  const back = p.k === 'kr' ? `<button class="lnk small" data-ksel="">← ${esc(p.kn)}</button>` : `<button class="lnk small" data-ksel="">← Regierungsviertel</button>`;
+  return `<div class="card">${back}<div class="kick" style="margin-top:6px">${p.k === 'kr' ? (K.kreis(p.a).t === 'S' ? 'Stadt ' : 'Kreis ') + esc(p.kn) + ' · ' + esc(K.LAENDER[p.l].n) : 'Ministerium · ' + esc(p.kn)}</div><h2>${esc(K.probText(p))}</h2>
+  ${min ? `<div class="from">${ava(min, 40)}<div class="small"><b>${esc(K.pname(min))}</b><div class="sub">${esc((S.people[min] || {}).r || '')}</div></div></div>` : ''}
+  <p>${esc(K.probText(p, 'd'))}</p>${tpl.z ? `<div class="kv"><span>Zuständig</span><b class="small" style="text-align:right">${esc(tpl.z)}</b></div>` : ''}
+  <div class="kv"><span>Lage</span><b class="${p.sev >= 3 ? 'n' : ''}">${p.st === 'offen' ? SEV[p.sev] : p.st === 'ok' ? 'gelöst' : p.st === 'weg' ? 'vor Ort gelöst' : 'eskaliert'}</b></div>
+  ${p.st === 'offen' ? `<div class="kv"><span>Spitzt sich zu in</span><b><span data-left="${p.due}">${esc(left(p.due))}</span></b></div>${p.aus ? '<p class="sub small">Sie haben entschieden abzuwarten. Sie können es sich noch anders überlegen.</p>' : ''}
+  ${tpl.o.map((o, i) => `<button class="opt" data-ksolve="${p.id}" data-i="${i}" ${p.tried.includes(i) ? 'disabled' : ''}><b>${esc(K.optText(p, o))}</b><span>${esc(kind(o))}${o.p != null && o.k !== 'nix' ? ' · Erfolgschance ' + (o.p >= .85 ? 'hoch' : o.p >= .6 ? 'mittel' : 'gering') : ''}${p.tried.includes(i) ? ' · bereits versucht' : ''}</span></button>`).join('')}`
+  : `<p><b>${esc(p.res || '')}</b></p>`}</div>`;
+}
+function panelSitz(id) {
+  const s = K.SITZE.find(x => x.id === id);
+  const back = `<button class="lnk small" data-ksel="">← zurück</button>`;
+  if (s.mini) {
+    const m = K.minister(s.mini), pe = m && S.people[m], laws = K.LAWS.filter(l => l.mini === s.mini), bud = Object.entries(K.BUDGET).filter(([k, b]) => b.mini === s.mini || (s.mini === 'for' && k === 'bil'));
+    const probs = S.probs.filter(p => p.m === s.mini).sort((a, b) => (a.st !== 'offen') - (b.st !== 'offen'));
+    return `<div class="card">${back}<div class="kick" style="margin-top:6px">${K.BONN_ERST.includes(s.mini) ? 'Erster Dienstsitz Bonn, zweiter Dienstsitz Berlin' : 'Dienstsitz Berlin'}</div><h2>${esc(s.n)}</h2>
+    ${pe ? `<div class="from">${ava(m, 52)}<div><b>${esc(pe.n)}</b><div class="sub small">${esc(P[pe.p] ? P[pe.p].n : '')}${K.PEOPLE[m] && K.PEOPLE[m].komp ? ' · Kompetenz ' + K.PEOPLE[m].komp : ''}</div><div class="small">Verhältnis zu Ihnen: <b>${fmt(pe.rel, 0)}</b>/100</div></div></div><div class="row">${sample ? `<button class="btn sm" data-talk="${m}">Gespräch</button>` : ''}<button class="btn sm alt" data-fire="${m}">Entlassen</button></div>` : ''}
+    ${bud.length ? `<h3>Etat</h3>${bud.map(([k, b]) => `<div class="kv"><span>${esc(b.n)}</span><b>${fmt(S.bud.ep ? S.bud.ep[k] || b.b : b.b, 1)} Mrd. €</b></div>`).join('')}` : ''}
+    <h3>Probleme im Haus</h3>${probs.map(probRow).join('') || '<p class="sub small">Ruhig.</p>'}
+    <h3>Gesetzesvorhaben</h3>${laws.map(l => { const L = S.laws[l.id]; return `<button class="lnk" data-law="${l.id}" style="display:block;margin:4px 0">${esc(l.t)} <span class="sub small">· ${L ? esc(K.stageInfo[L.st][0]) : 'nicht gestartet'}</span></button>`; }).join('') || '<p class="sub small">Keine.</p>'}</div>`;
+  }
+  let body = '';
+  if (id === 'kanzleramt') { const probs = S.probs.filter(p => p.m === 'kanzleramt'); body = `<p>Ihr Amtssitz. Hier laufen alle Fäden zusammen.</p><div class="from">${ava('p_stern', 48)}<div><b>${esc(K.pname('p_stern'))}</b><div class="sub small">Chef des Kanzleramts</div></div></div>${probs.map(probRow).join('')}<div class="row"><button class="btn sm alt" data-view="post">Posteingang</button><button class="btn sm alt" data-view="kalender">Kalender</button></div>`; }
+  else if (id === 'bundestag') body = `<div class="kv"><span>Sitze der Koalition</span><b>${K.coalSeats()} von 630</b></div><p class="sub small">Sitzungswochen mit Plenum Mittwoch bis Freitag.</p><button class="btn sm alt" data-view="parl">Zum Parlament</button>`;
+  else if (id === 'bundesrat') body = `<p class="sub">69 Stimmen der Länder. Plenarsitzungen freitags, etwa alle drei bis vier Wochen.</p><button class="btn sm alt" data-view="gesetze">Zu den Gesetzen</button>`;
+  else if (id === 'bellevue') body = `<div class="from">${ava('p_amsel', 48)}<div><b>${esc(K.pname('p_amsel'))}</b><div class="sub small">Bundespräsident</div></div></div><p class="sub">Prüft jedes Gesetz vor der Ausfertigung. Bei verfassungsrechtlichen Zweifeln kann er die Unterschrift verweigern.</p>`;
+  else if (id === 'bverfg') { const pend = Object.entries(S.laws).filter(([lid, L]) => L.st === 'in' && K.lawById(lid).vg); body = `<p class="sub">Karlsruhe prüft Gesetze auf Antrag von Landesregierungen, einem Viertel des Bundestags oder Bürgern. Ein Urteil kann ein Gesetz kippen.</p>${pend.length ? `<h3>Gesetze mit Verfassungsrisiko in Kraft</h3>${pend.map(([lid]) => `<div class="small">${esc(K.lawById(lid).t)}</div>`).join('')}` : ''}`; }
+  else if (id === 'ezb') body = `<div class="kv"><span>Leitzins</span><b>${fmt(S.eco.ecb, 2)} %</b></div><div class="kv"><span>Inflation in Deutschland</span><b>${fmt(S.eco.pi)} %</b></div><p class="sub small">Unabhängig. Sie können die EZB nicht anweisen, nur kommentieren.</p>`;
+  else if (id === 'bbank') body = `<p class="sub">Warnt regelmäßig vor zu hohen Schulden.</p><div class="kv"><span>Schuldenquote</span><b>${fmt(S.eco.debt / S.eco.gdp * 100)} %</b></div>`;
+  return `<div class="card">${back}<h2 style="margin-top:6px">${esc(s.n)}</h2>${body}</div>`;
+}
+function panelViertel() {
+  const list = sitzeHier();
+  return `<div class="card"><div class="kick">${km.v === 'bonn' ? 'Bonn · Bundesstadt' : 'Berlin · Regierungsviertel'}</div><h2>${km.v === 'bonn' ? 'Bundesviertel' : 'Regierungsviertel'}</h2><p class="sub">${km.v === 'bonn' ? 'Sechs Ministerien haben ihren ersten Dienstsitz noch immer in Bonn. Tausende Beamte pendeln.' : 'Tippen Sie auf ein Haus. Rote Nadeln: Probleme in einem Ministerium.'}</p>
+  ${list.map(s => { const n = s.mini ? S.probs.filter(p => p.st === 'offen' && p.m === s.mini).length : s.id === 'kanzleramt' ? S.probs.filter(p => p.st === 'offen' && p.m === 'kanzleramt').length : 0; const m = s.mini && K.minister(s.mini); return `<button class="mail" data-ks="${s.id}"><div class="t">${esc(s.mini ? K.MINIS[s.mini] : s.n)}</div><div class="m"><span>${m ? esc(K.pname(m)) : esc(s.n)}</span>${n ? `<span class="due hot">${n} offen</span>` : ''}</div></button>`; }).join('')}</div>`;
 }
 
 /* ---------- Parlament ---------- */
@@ -344,7 +653,7 @@ function vPresse() {
   <div class="card"><h2>Wählergruppen</h2>${Object.entries(S.grp).map(([g, x]) => `<div class="pollrow" style="grid-template-columns:11em minmax(0,1fr) 3em"><span class="small">${esc(K.GROUPS[g].n)}</span><div class="bar"><i style="width:${x.a / 70 * 100}%;background:var(--ink)"></i></div><span class="small num" style="text-align:right">${fmt(x.a, 0)} %</span></div>`).join('')}<p class="sub small">Anteil, der mit der Regierung zufrieden ist.</p></div></div></div>`;
 }
 function vChronik() { return `<div class="card"><h2>Chronik</h2><ul class="hist">${S.log.slice().reverse().map(x => `<li><span class="sub small">${esc(dtm(x.t))}</span> ${esc(x.x)}</li>`).join('')}</ul></div>`; }
-const VIEW_FN = { lage: vLage, post: vPost, gesetze: vGesetze, kalender: vKalender, land: vLand, parl: vParl, reg: vReg, eu: vEU, wirt: vWirt, presse: vPresse, chronik: vChronik };
+const VIEW_FN = { lage: vLage, post: vPost, gesetze: vGesetze, kalender: vKalender, karte: vKarte, parl: vParl, reg: vReg, eu: vEU, wirt: vWirt, presse: vPresse, chronik: vChronik };
 
 /* ---------- Start und Ende ---------- */
 function renderStart() {
@@ -468,7 +777,14 @@ document.addEventListener('click', ev => {
   if (d.book) return bookDialog(d.book, +d.s);
   if (d.unbook) { K.unbook(+d.unbook); save(); return render(); }
   if (d.week) { sel.week = Math.max(0, Math.min(3, sel.week + +d.week)); return render(); }
-  if (d.land) { sel.land = d.land; view = 'land'; return render(); }
+  if (d.land) { window.scrollTo(0, 0); return kGo('land', d.land); }
+  if (d.kgo) { return kGo(d.kgo, d.kgo === 'kreis' ? d.arg : d.arg || null); }
+  if (d.kmode) { km.mode = d.kmode; return render(); }
+  if (d.kz) { const c = km.cam, f = +d.kz, w = c.w * f, h = c.h * f; animateTo({ x: c.x + (c.w - w) / 2, y: c.y + (c.h - h) / 2, w, h }, 300); return; }
+  if (d.ksel != null && d.ksel === '' && b.matches('[data-ksel]')) { km.sel = null; return render(); }
+  if (d.ks) { const st = K.SITZE.find(x => x.id === d.ks); km.sel = { s: d.ks }; if (st && st.ort) return render(); if (km.lvl !== 'viertel') return kGo('viertel', st && st.bonn && km.v === 'bonn' ? 'bonn' : 'berlin', true); return render(); }
+  if (d.kp) { const p = S.probs.find(x => x.id === +d.kp); if (!p) return; km.sel = { p: p.id }; window.scrollTo(0, 0); if (p.k === 'mini') return kGo('viertel', 'berlin', true); if (view === 'karte' && km.lvl === 'kreis' && km.a === p.a) return render(); return kGo('kreis', p.a, true); }
+  if (d.ksolve) { const r = K.solveProb(+d.ksolve, +d.i); flash = r.r === 'noslot' ? 'Heute ist kein Zeitfenster mehr frei. Termine belegen ein Fenster im Kalender.' : r.r === 'ok' ? 'Erfolg. Das Problem ist gelöst.' : r.r === 'fail' ? 'Hat nicht geklappt. Versuchen Sie einen anderen Weg.' : r.r === 'aus' ? 'Sie warten ab.' : ''; save(); return render(); }
   if (d.mapmode) { sel.mapMode = d.mapmode; return render(); }
   if (d.lobby) { if (!K.useSlotNow('Telefonat ' + K.EU[d.c][0])) { flash = 'Heute ist kein Zeitfenster mehr frei.'; return render(); } const ok = K.lobby(d.lobby, d.c); flash = K.EU[d.c][0] + ': ' + (ok ? 'unterstützt die deutsche Position.' : 'bleibt bei seiner Haltung.'); save(); return render(); }
   if (d.talk) return talk(d.talk);
@@ -482,6 +798,7 @@ document.addEventListener('input', ev => {
   K.setDraft(t.dataset.bud, +t.value); $('#bv-' + t.dataset.bud).textContent = fmt(+t.value, 1);
   const d = K.bilanz(S.bud.draft, 1); $('#bdn').textContent = fmt(d.nka, 1) + ' Mrd. €'; const l = $('#bdl'); l.textContent = d.luecke > 0 ? fmt(d.luecke, 1) + ' Mrd. €' : 'keine'; l.className = d.luecke > 0 ? 'n' : 'p'; save();
 });
+window.addEventListener('resize', () => { if (view === 'karte' && km.cam) { applyCam(); kLabels(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
