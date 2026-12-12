@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kanzleramt</title>
+<meta name="claude:search" content="Politik-Strategiespiel: Man regiert eine fiktive parlamentarische Republik vier Jahre lang als Regierungschef einer Dreierkoalition, beschließt Haushalt und Gesetze, reagiert auf Krisen und stellt sich am Ende der Wahl. Mit Wirtschaftsmodell (Wachstum, Arbeitslosigkeit, Inflation, Schulden), Wählergruppen, Koalitionspartnern, Umfragen und Parlamentsgrafik. Rundenbasiert wie eine Regierungssimulation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1030);--card:light-dark(#f5f3ee,#151c48);--ink:light-dark(#121633,#eef0fb);--mut:light-dark(#585e7c,#a9afd2);--line:light-dark(#e2dfd6,#28327a);--blue:#1b2a7a;--acc:#ff4d2e;--bu:light-dark(#2b2f3a,#9aa3b8);--pos:light-dark(#18794a,#5fd08f);--neg:light-dark(#c42b1c,#ff8a76)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--blue);color:#fff;position:sticky;top:0;z-index:5;padding-block:12px}
+@media(max-width:700px){header{position:static}.meta{font-size:13px;flex-basis:100%;order:3}}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+header h1{font-size:clamp(26px,4vw,36px);font-weight:800}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#d8ddff;flex:1}
+.meta b{color:#fff;font-weight:600}
+.pips{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}
+.pips i{width:9px;height:14px;border-radius:2px;background:rgba(255,255,255,.22)}
+.pips i.on{background:var(--acc)}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:700}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.news{background:light-dark(#111533,#060920);color:#fff;padding-block:9px;font-size:14px}
+.news .wrap{display:flex;gap:8px 26px;flex-wrap:wrap}
+.news span b{color:var(--acc);font-weight:600;margin-right:6px}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;padding-block:22px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:14px;padding:18px}
+.card h2{font-size:20px;margin-bottom:10px}
+.sub{color:var(--mut);font-size:14px}
+.hemi svg{width:100%;height:auto;display:block}
+.hn{font:800 20px Archivo,sans-serif;fill:var(--ink)}.hs{font:500 7px Inter,sans-serif;fill:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:14px}
+.chips span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.poll{display:grid;grid-template-columns:8.6em minmax(0,1fr) 3.2em 3.2em;align-items:center;gap:8px;font-size:14px;margin:7px 0}
+.bar{height:14px;background:light-dark(#e6e3da,#232b66);border-radius:4px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.thr{position:absolute;top:-3px;bottom:-3px;left:12.5%;width:0;border-left:1.5px dashed var(--mut)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.p{color:var(--pos)}.n{color:var(--neg)}
+.eco{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding-bottom:22px}
+.eco .card{padding:14px}
+.eco .k{font-size:14px;color:var(--mut)}
+.eco .v{font:700 28px Archivo,sans-serif;margin:2px 0}
+.eco svg{width:100%;height:30px;display:block;margin-top:6px}
+.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:2px solid var(--line)}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border:0;background:none;color:var(--mut);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+#panel{padding-block:20px 60px}
+.laws{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.law{display:flex;flex-direction:column;gap:8px}
+.law h3{font-size:18px}
+.law p{margin:0;font-size:15px;color:var(--mut)}
+.law .row{display:flex;flex-wrap:wrap;gap:5px}
+.ch{font-size:13px;padding:2px 8px;border-radius:20px;background:light-dark(#fff,#0e1438)}
+.law .ft{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:6px}
+.law.done{opacity:.6}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;background:var(--blue);color:#fff}
+.warn{font-size:13px;color:var(--neg);font-weight:600}
+.bud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);gap:16px}
+@media(max-width:900px){.bud{grid-template-columns:minmax(0,1fr)}}
+.sl{margin:12px 0}
+.sl label{display:flex;justify-content:space-between;font-size:15px;font-weight:500}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+.big{font:800 34px Archivo,sans-serif}
+.kv{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
+.grp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 4em;gap:6px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.grp .bar{height:18px}
+.coal{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.log{list-style:none;padding:0;margin:0}
+.log li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.log b{display:inline-block;min-width:6.5em;color:var(--mut);font-weight:500}
+#modal{position:fixed;inset:0;background:rgba(6,9,32,.66);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#modal.on{display:flex}
+.dlg{background:var(--bg);border-radius:16px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.dlg h2{font-size:clamp(26px,4vw,34px);margin:4px 0 10px}
+.dlg .kick{color:var(--acc);font-weight:700;font-size:14px}
+.opt{display:block;width:100%;text-align:left;margin:10px 0;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.opt:hover{border-color:var(--acc)}
+.opt b{display:block;font-size:17px}
+.opt span{font-size:14px;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Kanzleramt</h1>
+<div class="meta" id="meta">Republik Veldia</div>
+<button class="btn" id="next">Quartal beenden</button>
+</div></header>
+<div class="news band"><div class="wrap" id="news"></div></div>
+<main class="band"><div class="wrap">
+<section class="top">
+<div class="card hemi"><h2>Parlament</h2><div id="hemi"></div><div class="chips" id="seatchips"></div></div>
+<div class="card"><h2>Sonntagsfrage</h2><div class="sub">Wenn am Sonntag Wahl wäre · gestrichelt: 5-%-Hürde</div><div id="polls"></div></div>
+</section>
+<section class="eco" id="eco"></section>
+<nav class="tabs" id="tabs" role="tablist"></nav>
+<section id="panel"></section>
+</div></main>
+<div id="modal" role="dialog" aria-modal="true"><div class="dlg" id="dlg"></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=1)=>Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(v,d=1)=>(v>0.049?'+':v<-0.049?'−':'±')+fmt(Math.abs(v),d);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const KEY='kanzleramt-v1';
+
+const P={LF:{n:'Linke Front',s:'Linke',c:'#b0306a'},GE:{n:'Grüne Erneuerung',s:'Grüne',c:'#2f9e57'},SA:{n:'Soziale Allianz',s:'SA',c:'#e0383e'},FWP:{n:'Freie Wirtschaftspartei',s:'FWP',c:'#e8b520'},BU:{n:'Bürgerunion',s:'BU',c:'var(--bu)'},HB:{n:'Heimatbewegung',s:'HB',c:'#8b5a2b'}};
+const ORD=['LF','GE','SA','FWP','BU','HB'];
+const G={
+arb:{n:'Arbeitnehmer',w:.20,su:1.5,spi:1.3,pref:{SA:.38,GE:.06,BU:.18,FWP:.04,LF:.14,HB:.20},care:'Löhne, sichere Jobs, Preise'},
+ren:{n:'Rentner',w:.25,su:.5,spi:1.6,pref:{SA:.36,GE:.07,BU:.34,FWP:.06,LF:.07,HB:.10},care:'Rente, Gesundheit, Inflation'},
+mit:{n:'Mittelstand',w:.12,su:.8,spi:.9,pref:{SA:.16,GE:.10,BU:.36,FWP:.24,LF:.02,HB:.12},care:'Steuern, Bürokratie, solide Finanzen'},
+jun:{n:'Junge Wähler',w:.13,su:1.3,spi:.8,pref:{SA:.20,GE:.30,BU:.10,FWP:.14,LF:.14,HB:.12},care:'Klima, Bildung, Mieten'},
+aka:{n:'Akademiker & Städter',w:.15,su:.7,spi:.7,pref:{SA:.24,GE:.36,BU:.16,FWP:.12,LF:.08,HB:.04},care:'Klima, Bildung, Weltoffenheit'},
+lan:{n:'Ländlicher Raum',w:.15,su:1.0,spi:1.1,pref:{SA:.22,GE:.06,BU:.38,FWP:.06,LF:.04,HB:.24},care:'Straßen, Energiepreise, Sicherheit'}};
+const GK=Object.keys(G);
+const SP={
+soz:{n:'Soziales & Rente',b:190,c:{arb:35,ren:45,mit:-15,jun:10,aka:5,lan:15}},
+ges:{n:'Gesundheit',b:25,c:{ren:30,arb:10,lan:15,aka:10,jun:5,mit:5}},
+bil:{n:'Bildung & Forschung',b:22,c:{jun:35,aka:30,arb:10,mit:10,ren:-5,lan:5}},
+ver:{n:'Verteidigung',b:55,c:{ren:15,lan:20,mit:5,jun:-10,aka:-5}},
+inf:{n:'Infrastruktur',b:40,c:{lan:25,mit:20,arb:10,aka:10,jun:5,ren:5}},
+kli:{n:'Klima & Energie',b:20,c:{jun:30,aka:30,lan:-20,arb:-5,mit:-5,ren:-5}}};
+const OTHER=90;
+const TAX={
+est:{n:'Spitzensteuersatz',d:42,min:35,max:55,c:{arb:.3,mit:-1.5,jun:-.3,aka:-1.2,lan:-.5}},
+kst:{n:'Körperschaftsteuer',d:15,min:10,max:25,c:{arb:.3,mit:-1.2,aka:-.2}},
+mwst:{n:'Mehrwertsteuer',d:19,min:15,max:25,c:{arb:-1.6,ren:-1.6,mit:-1,jun:-1.2,aka:-1,lan:-1.2}}};
+const STANCE={'3':'begeistert','2':'begeistert','1':'dafür','0':'neutral','-1':'skeptisch','-2':'dagegen','-3':'strikt dagegen'};
+
+const L=[
+{id:'mlohn',n:'Mindestlohn auf 15 €',d:'Anhebung des gesetzlichen Mindestlohns in zwei Stufen.',pk:3,grp:{arb:7,jun:4,mit:-7,lan:1},st:{GE:1,FWP:-2},eco:{u:.25,pi:.15},lag:2},
+{id:'rente68',n:'Rente mit 68',d:'Das Renteneintrittsalter steigt schrittweise bis 2040. Entlastet die Rentenkasse um 15 Mrd. € pro Jahr.',pk:5,grp:{arb:-8,ren:-3,mit:4,jun:2,lan:-3},st:{FWP:2},bn:-15,eco:{g:.1},lag:4},
+{id:'rniveau',n:'Rentenniveau garantieren',d:'Haltelinie von 48 % für das Rentenniveau, bezahlt aus dem Bundeshaushalt (18 Mrd. € pro Jahr).',pk:3,grp:{ren:9,arb:3,jun:-5,mit:-3},st:{FWP:-2},bn:18},
+{id:'co2',n:'CO₂-Preis mit Klimageld',d:'Höherer CO₂-Preis auf Sprit und Heizöl, die Einnahmen gehen pro Kopf an alle zurück.',pk:4,grp:{aka:4,jun:5,lan:-7,arb:-2,ren:-2},st:{GE:3,FWP:1},eco:{pi:.3},lag:1},
+{id:'heiz',n:'Gebäudeenergiegesetz',d:'Neue Heizungen müssen zu 65 % mit erneuerbarer Energie laufen. Förderprogramm 6 Mrd. €.',pk:4,grp:{lan:-9,ren:-7,mit:-4,aka:2,jun:3},st:{GE:3,FWP:-2},bn:6},
+{id:'tempo',n:'Tempolimit 130',d:'Allgemeines Tempolimit auf Autobahnen.',pk:2,grp:{lan:-4,aka:3,jun:2,mit:-1},st:{GE:2,FWP:-3}},
+{id:'buero',n:'Bürokratieabbau',d:'Weniger Berichtspflichten, Genehmigungen in drei statt zwölf Monaten.',pk:3,grp:{mit:6,arb:1,lan:2,aka:1},st:{FWP:2},eco:{g:.2},lag:4},
+{id:'digi',n:'Digitale Verwaltung',d:'Alle Behördengänge online bis 2030. Kostet 4 Mrd. € pro Jahr.',pk:2,grp:{jun:3,mit:3,aka:2},st:{GE:1,FWP:1},bn:4,eco:{g:.15},lag:6},
+{id:'bgeld',n:'Bürgergeld verschärfen',d:'Härtere Sanktionen und strengere Zumutbarkeitsregeln.',pk:3,grp:{mit:4,lan:3,ren:2,jun:-3,aka:-3,arb:-1},st:{GE:-2,FWP:2},bn:-4,eco:{u:-.15},lag:2},
+{id:'miete',n:'Mietpreisbremse verschärfen',d:'Strengere Obergrenzen bei Neuvermietung in Großstädten.',pk:3,grp:{jun:6,aka:4,arb:2,mit:-3},st:{GE:1,FWP:-2},eco:{g:-.05},lag:4},
+{id:'bau',n:'Bauoffensive',d:'Förderung von 400.000 Wohnungen pro Jahr, 12 Mrd. € jährlich.',pk:3,grp:{jun:5,arb:3,aka:2,mit:2},st:{FWP:1},bn:12,eco:{g:.15,pi:.1},lag:3},
+{id:'sbr',n:'Reform der Schuldenbremse',d:'Investitionen werden von der Schuldenbremse ausgenommen. Verfassungsänderung: braucht zwei Drittel, also Stimmen der Bürgerunion. Scheitern möglich.',pk:6,grp:{mit:-3,ren:-2,jun:2,aka:2},st:{GE:2,FWP:-3},special:1},
+{id:'wehr',n:'Wehrpflicht zurück',d:'Allgemeiner Wehrdienst für alle 18-Jährigen, 8 Mrd. € pro Jahr.',pk:4,grp:{lan:4,ren:5,jun:-10,aka:-3},st:{GE:-2,FWP:-1},bn:8},
+{id:'fach',n:'Fachkräfteeinwanderung',d:'Punktesystem und schnellere Anerkennung ausländischer Abschlüsse.',pk:3,grp:{mit:5,aka:3,lan:-4,arb:-2},st:{GE:1,FWP:2},eco:{g:.2,u:-.1},lag:6,party:{HB:.8}},
+{id:'kgs',n:'Kindergrundsicherung',d:'Bündelt Kindergeld und Zuschläge zu einer Leistung, 10 Mrd. € pro Jahr.',pk:3,grp:{arb:4,jun:3,mit:-2},st:{GE:2,FWP:-2},bn:10},
+{id:'kh',n:'Krankenhausreform',d:'Spezialisierung statt Gießkanne. Kleine Kliniken auf dem Land schließen.',pk:4,grp:{lan:-5,aka:2,ren:-1},st:{FWP:1},bn:-3,eco:{g:.05},lag:4}];
+
+const E=[
+{id:'energie',t:'Energiepreisschock',d:'Ein wichtiger Gaslieferant stoppt die Lieferungen. Die Großhandelspreise verdreifachen sich.',o:[
+ {t:'Energiepreisbremse',d:'Der Staat deckelt die Preise für Haushalte und Betriebe. Einmalig 30 Mrd. €.',fx:{one:30,energy:.8,all:2,FWP:-6}},
+ {t:'Markt regeln lassen',d:'Keine Eingriffe, die Preise schlagen voll durch.',fx:{energy:2.2,g:{arb:-5,ren:-6,lan:-4},FWP:4,mod:{g:-.4,dur:3}}},
+ {t:'Kohlekraftwerke länger laufen lassen',d:'Mehr Angebot, aber ein Bruch mit den Klimazielen.',fx:{energy:1.2,GE:-15,g:{lan:3,mit:3,jun:-3}}}]},
+{id:'flut',t:'Jahrhunderthochwasser',d:'Starkregen überflutet ganze Ortschaften im Süden. Tausende Menschen verlieren ihr Zuhause.',o:[
+ {t:'Wiederaufbaufonds',d:'Schnelle, großzügige Hilfe: 10 Mrd. €.',fx:{one:10,g:{lan:7,ren:2},all:1}},
+ {t:'Soforthilfe',d:'2 Mrd. € Soforthilfe, der Rest ist Sache der Regionen.',fx:{one:2,g:{lan:-5},FWP:2}}]},
+{id:'korr',t:'Korruptionsverdacht im Kabinett',d:'Recherchen zeigen: Der Verkehrsminister hat Aufträge an die Firma eines Freundes vergeben.',o:[
+ {t:'Minister entlassen',d:'Klare Kante, aber Sie verlieren einen Verbündeten.',fx:{pk:-2,all:1}},
+ {t:'Am Minister festhalten',d:'Erst prüfen, dann urteilen.',fx:{all:-4,GE:-5,FWP:-5,flag:'korr'}}]},
+{id:'streik',t:'Bahnstreik legt das Land lahm',d:'Die Lokführergewerkschaft streikt unbefristet für 12 % mehr Lohn.',o:[
+ {t:'Vermitteln',d:'Sie laden beide Seiten ins Kanzleramt.',fx:{pk:-1,g:{arb:3,mit:-1}}},
+ {t:'Tarifautonomie respektieren',d:'Die Regierung hält sich raus.',fx:{g:{arb:-3,mit:2,lan:-2},mod:{g:-.2,dur:1}}}]},
+{id:'zoll',t:'Zollkrieg',d:'Der wichtigste Handelspartner verhängt 25 % Zölle auf Autos und Maschinen.',o:[
+ {t:'Gegenzölle unterstützen',d:'Hart antworten. Importe werden teurer.',fx:{world:-.7,mod:{pi:.3,dur:4},g:{arb:2,mit:-2}}},
+ {t:'Diplomatisch verhandeln',d:'Zugeständnisse in anderen Bereichen, dafür weniger Schaden.',fx:{world:-.35,pk:-2}}]},
+{id:'migration',t:'Fluchtbewegung',d:'Nach einem Bürgerkrieg in der Nachbarregion kommen Hunderttausende Geflüchtete.',o:[
+ {t:'Aufnehmen und integrieren',d:'Unterkünfte, Sprachkurse, Arbeitserlaubnis. 8 Mrd. €.',fx:{one:8,g:{aka:3,jun:2,lan:-6,ren:-3},party:{HB:2},GE:4}},
+ {t:'Grenzkontrollen verschärfen',d:'Zurückweisungen an der Grenze, Streit mit den Nachbarländern.',fx:{GE:-12,g:{lan:4,ren:3,aka:-4,jun:-3},party:{HB:.5}}}]},
+{id:'bank',t:'Großbank in Schieflage',d:'Die drittgrößte Bank des Landes steht vor der Pleite. Es droht eine Kettenreaktion.',o:[
+ {t:'Bank retten',d:'Der Staat steigt mit 25 Mrd. € ein.',fx:{one:25,all:-2,FWP:-3}},
+ {t:'Pleite zulassen',d:'Keine Steuergelder für Banker, aber die Folgen sind unklar.',fx:{mod:{g:-1.4,dur:2},g:{arb:1,mit:-3},all:1}}]},
+{id:'pandemie',t:'Neue Pandemiewelle',d:'Ein neues Virus breitet sich aus, die Intensivstationen füllen sich.',o:[
+ {t:'Strenge Maßnahmen',d:'Kontaktbeschränkungen für zwei Monate, Hilfen 6 Mrd. €.',fx:{mod:{g:-1.5,dur:1},g:{ren:4,jun:-5,mit:-4},one:6}},
+ {t:'Eigenverantwortung',d:'Empfehlungen statt Verbote.',fx:{mod:{g:-.4,dur:1},g:{ren:-6,aka:-2,mit:2},FWP:3,GE:-3}}]},
+{id:'cyber',t:'Cyberangriff auf Behörden',d:'Hacker legen Bundesbehörden lahm und veröffentlichen Daten von Millionen Menschen.',o:[
+ {t:'Cyberabwehr-Offensive',d:'5 Mrd. € für IT-Sicherheit.',fx:{one:5,g:{aka:2,mit:1},all:1}},
+ {t:'Herunterspielen',d:'Die Lage sei unter Kontrolle.',fx:{all:-3}}]},
+{id:'streit',t:'Koalitionsstreit eskaliert',d:'Grüne und FWP greifen sich wegen des Klimaschutzes öffentlich an.',o:[
+ {t:'Machtwort sprechen',d:'Sie beenden den Streit. Beide Partner sind verstimmt.',fx:{pk:-2,GE:-3,FWP:-3,all:2}},
+ {t:'Laufen lassen',d:'Die Partner sollen das selbst klären.',fx:{all:-3,GE:-2,FWP:-2}}]},
+{id:'gipfel',t:'Friedensgipfel',d:'Zwei Kriegsparteien suchen einen neutralen Ort für Verhandlungen.',o:[
+ {t:'Gastgeber sein',d:'Internationales Ansehen, aber auch Risiko.',fx:{pk:2,all:2,one:1}},
+ {t:'Absagen',d:'Zu riskant, Sie konzentrieren sich auf die Innenpolitik.',fx:{}}]},
+{id:'steuern',t:'Steuereinnahmen über Plan',d:'Die Steuerschätzung bringt 15 Mrd. € mehr als erwartet.',o:[
+ {t:'Schulden tilgen',d:'Solide Finanzen.',fx:{debt:-15,FWP:4,g:{mit:2}}},
+ {t:'Entlastungspaket',d:'Einmalzahlung an alle Haushalte.',fx:{all:3,g:{arb:2},mod:{pi:.2,dur:2}}},
+ {t:'Schulen sanieren',d:'Sanierungsprogramm für marode Schulen.',fx:{g:{jun:3,aka:2},GE:2,mod:{g:.15,dur:8}}}]},
+{id:'auto',t:'Autokonzern streicht 20.000 Stellen',d:'Der größte Industriearbeitgeber verlagert Produktion ins Ausland.',o:[
+ {t:'Staatshilfe',d:'5 Mrd. €, um Jobs unter Auflagen zu sichern.',fx:{one:5,g:{arb:5,lan:2},FWP:-4,GE:-3}},
+ {t:'Strukturwandel fördern',d:'2 Mrd. € für Umschulung und neue Branchen.',fx:{one:2,g:{arb:-2,jun:1},GE:2,mod:{u:.1,dur:4}}},
+ {t:'Nicht eingreifen',d:'Der Markt entscheidet.',fx:{g:{arb:-6,lan:-3},FWP:2,mod:{u:.25,dur:4}}}]},
+{id:'interview',t:'Interview-Panne',d:'In einer Talkshow sagen Sie, Rentner sollten „länger arbeiten, wenn sie fit sind“.',o:[
+ {t:'Entschuldigen',d:'Missverständnis einräumen.',fx:{g:{ren:-1}}},
+ {t:'Dabei bleiben',d:'Ehrlichkeit statt Rückzieher.',fx:{g:{ren:-5,mit:3,jun:1}}}]},
+{id:'duerre',t:'Dürresommer',d:'Ernteausfälle, niedrige Flusspegel, Binnenschiffe stehen still.',o:[
+ {t:'Agrarhilfen',d:'3 Mrd. € für Landwirte.',fx:{one:3,g:{lan:5}}},
+ {t:'Klimaanpassung',d:'6 Mrd. € für Wasserspeicher und Hitzeschutz.',fx:{one:6,g:{jun:3,aka:3,lan:1},GE:5}}]},
+{id:'nato',t:'Bündnis fordert mehr Verteidigung',d:'Die Bündnispartner verlangen, dass Veldia mehr für Verteidigung ausgibt.',cond:()=>S.budget.sp.ver<1.15,o:[
+ {t:'Zusagen',d:'Der Verteidigungsetat steigt um 15 %.',fx:{spv:.15,g:{lan:2,ren:2,jun:-2},GE:-3}},
+ {t:'Hinhalten',d:'Diplomatische Verärgerung.',fx:{pk:-1,g:{ren:-1,lan:-2}}}]},
+{id:'verf',forced:1,t:'Verfassungsgericht kippt den Haushalt',d:'Das Gericht erklärt die Neuverschuldung für verfassungswidrig: Die Schuldenbremse wurde verletzt.',o:[
+ {t:'Sparpaket',d:'Alle Ausgaben werden um 5 % gekürzt.',fx:{cut:.05,g:{arb:-3,ren:-3},FWP:3,GE:-3}},
+ {t:'Notlage erklären',d:'Ausnahme von der Schuldenbremse, politisch teuer.',fx:{pk:-4,FWP:-10,all:-1}}]},
+{id:'korr2',forced:1,t:'Neue Enthüllungen',d:'Chats belegen: Der Verkehrsminister hat gelogen. Er tritt zurück, und Sie stehen als Schutzpatron da.',o:[
+ {t:'Verantwortung übernehmen',d:'Mehr bleibt nicht.',fx:{all:-5,pk:-2,GE:-4,FWP:-4}}]}];
+
+let S;
+function seatsFrom(v){const ok=ORD.filter(p=>v[p]>=5),sum=ok.reduce((t,p)=>t+v[p],0),s={},rem=[];let used=0;
+ ORD.forEach(p=>s[p]=0);ok.forEach(p=>{const x=600*v[p]/sum;s[p]=Math.floor(x);used+=s[p];rem.push([x-s[p],p])});
+ rem.sort((a,b)=>b[0]-a[0]);for(let i=0;used<600;i++,used++)s[rem[i%rem.length][1]]++;return s}
+function fresh(){
+ const s={v:1,q:0,pk:6,eco:{g:1.0,u:5.6,pi:2.6,gdp:4000,debt:2560,rate:2.25,avg:1.6,world:0,energy:0},
+ idx:{inf:1,bil:1},budget:{tax:{est:42,kst:15,mwst:19},sp:{soz:1,ges:1,bil:1,ver:1,inf:1,kli:1}},
+ grp:{},pt:{GE:62,FWP:60},ptPol:{GE:0,FWP:0},laws:{},mods:[],extra:0,one:0,partyMod:{},
+ seats:seatsFrom({SA:26.5,BU:24.1,GE:14.8,FWP:11.5,HB:10.4,LF:7.0}),coal:['SA','GE','FWP'],
+ hist:{g:[],u:[],pi:[],debt:[],def:[],rate:[]},polls:null,prev:null,log:[],used:[],queue:[],news:[],flags:{},sbr:false,lawsQ:0,lastVerf:-99,over:null,tab:'laws'};
+ GK.forEach(k=>s.grp[k]={a:50,pol:0,sh:0,prev:50});
+ s.draft=JSON.parse(JSON.stringify(s.budget));
+ return s}
+const limit=()=>S.sbr?3:1;
+function fin(b){const k=S.eco.gdp/4000,t=b.tax;
+ const rev=k*(175*(t.est/42)*(1-(t.est-42)*.006)+45*(t.kst/15)*(1-(t.kst-15)*.012)+190*(t.mwst/19)+55);
+ let sp=k*(OTHER+S.extra);for(const c in SP)sp+=k*SP[c].b*b.sp[c];
+ const int=S.eco.debt*S.eco.avg/100,def=sp+int-rev;return{rev,sp,int,def,defR:def/S.eco.gdp*100}}
+const app=()=>GK.reduce((t,k)=>t+G[k].w*S.grp[k].a,0);
+function ptTarget(b,defR){const t=b.tax;return{
+ GE:55+(b.sp.kli-1)*120+(b.sp.bil-1)*30+S.ptPol.GE,
+ FWP:55-Math.max(defR-.8,0)*6-(t.est-42)*1.5-(t.kst-15)*1.5-(t.mwst-19)*2+S.ptPol.FWP}}
+function calcPolls(noise=.5){
+ const v={};ORD.forEach(p=>v[p]=0);const b=S.budget;
+ GK.forEach(k=>{const g=G[k],m=clamp((S.grp[k].a/50)**1.1,.3,1.7),sh={};let raw=0,ob=0;
+  S.coal.forEach(p=>{let x=g.pref[p]*m;if(p==='GE')x*=1+(b.sp.kli-1)*.6;if(p==='FWP')x*=1-(b.tax.est-42)*.02;sh[p]=x;raw+=x});
+  const gs=Math.min(raw,.9),f=gs/raw;ORD.forEach(p=>{if(!S.coal.includes(p))ob+=g.pref[p]});
+  ORD.forEach(p=>v[p]+=g.w*(S.coal.includes(p)?sh[p]*f:(1-gs)*g.pref[p]/ob)*100)});
+ ORD.forEach(p=>v[p]=Math.max(.5,v[p]+(S.partyMod[p]||0)+rnd(-noise,noise)));
+ const sum=ORD.reduce((t,p)=>t+v[p],0);ORD.forEach(p=>v[p]=v[p]*100/sum);return v}
+function log(t){S.log.push({q:S.q,t})}
+const qName=q=>`Q${q%4+1} ${2027+Math.floor(q/4)}`;
+function pushHist(defR){const e=S.eco,h=S.hist;h.g.push(e.g);h.u.push(e.u);h.pi.push(e.pi);h.debt.push(e.debt/e.gdp*100);h.def.push(defR);h.rate.push(e.rate)}
+
+function newGame(){S=fresh();S.polls=calcPolls(0);S.prev=S.polls;pushHist(fin(S.budget).defR);S.news=headlines();
+ S.queue.push({type:'info',kick:'Amtsantritt',title:'Willkommen im Kanzleramt',html:`<p>Sie führen die Regierung der Republik Veldia: eine Koalition aus <b>Sozialer Allianz</b> (Ihre Partei), <b>Grüner Erneuerung</b> und <b>Freier Wirtschaftspartei</b> mit 336 von 600 Sitzen.</p><p>In <b>16 Quartalen</b> ist Wahl. Bis dahin entscheiden Sie über Haushalt, Gesetze und Krisen. Jede Entscheidung hat Gewinner und Verlierer, und viele Wirkungen kommen erst mit Verzögerung.</p><p><b>Politisches Kapital</b> (PK) brauchen Sie für Gesetze und Haushaltsbeschlüsse. Fällt die Zufriedenheit eines Partners unter 15, platzt die Koalition und es gibt Neuwahlen.</p><p>Sie gewinnen, wenn Ihre Partei nach der Wahl eine Regierung anführen kann.</p>`});
+ log('Amtsantritt der Koalition aus SA, Grünen und FWP');save()}
+
+function headlines(){const e=S.eco,N=[],pr=['Morgenpost','Kurier','Wirtschaftsblatt','Abendzeitung'];
+ N.push(e.g<0?`Rezession: Wirtschaft schrumpft um ${fmt(-e.g)} %`:e.g>2?`Aufschwung: Wachstum bei ${fmt(e.g)} %`:`Wirtschaft wächst um ${fmt(e.g)} %`);
+ if(e.pi>4)N.push(`Inflation bei ${fmt(e.pi)} %, Notenbank erhöht die Zinsen`);
+ if(e.u>7)N.push(`${fmt(e.u)} % Arbeitslose: Gewerkschaften schlagen Alarm`);
+ const d=S.polls.SA-S.prev.SA;N.push(`Umfrage: Soziale Allianz bei ${fmt(S.polls.SA)} % (${sg(d)})`);
+ if(S.polls.HB>S.polls.SA)N.push('Heimatbewegung erstmals vor der Kanzlerpartei');
+ if(S.pt.FWP<30)N.push('FWP-Basis fordert Ausstieg aus der Koalition');
+ if(S.pt.GE<30)N.push('Grüne stellen die Koalitionsfrage');
+ if(S.eco.debt/S.eco.gdp>.75)N.push('Ratingagentur warnt vor Schuldenstand');
+ return N.slice(0,4).map((t,i)=>({p:pr[i],t}))}
+
+function applyFx(f){
+ const hit=(k,v)=>{S.grp[k].sh+=v;S.grp[k].a=clamp(S.grp[k].a+v*.5,5,95)};
+ if(f.all)GK.forEach(k=>hit(k,f.all));
+ if(f.g)for(const k in f.g)hit(k,f.g[k]);
+ ['GE','FWP'].forEach(p=>{if(f[p])S.pt[p]=clamp(S.pt[p]+f[p],0,100)});
+ if(f.pk)S.pk=clamp(S.pk+f.pk,0,12);
+ if(f.one)S.one+=f.one;
+ if(f.mod)S.mods.push({g:f.mod.g||0,u:f.mod.u||0,pi:f.mod.pi||0,from:S.q,to:S.q+f.mod.dur});
+ if(f.energy)S.eco.energy+=f.energy;
+ if(f.world)S.eco.world+=f.world;
+ if(f.party)for(const p in f.party)S.partyMod[p]=(S.partyMod[p]||0)+f.party[p];
+ if(f.debt)S.eco.debt+=f.debt;
+ if(f.cut)for(const c in SP){S.budget.sp[c]=Math.round(S.budget.sp[c]*(1-f.cut)*100)/100;S.draft.sp[c]=S.budget.sp[c]}
+ if(f.spv){S.budget.sp.ver+=f.spv;S.draft.sp.ver=S.budget.sp.ver}
+ if(f.flag)S.flags[f.flag]=S.q}
+
+function veto(l){return['GE','FWP'].filter(p=>(l.st[p]||0)<0&&S.pt[p]+(l.st[p])*10<30)}
+function introduce(id){const l=L.find(x=>x.id===id),v=veto(l),cost=l.pk+(v.length?2:0);
+ if(S.pk<cost||S.lawsQ>=2||S.laws[id]||S.queue.length)return;
+ S.pk-=cost;S.lawsQ++;
+ ['GE','FWP'].forEach(p=>{const s=l.st[p]||0;S.pt[p]=clamp(S.pt[p]+s*5-(v.includes(p)?6:0),0,100);S.ptPol[p]+=s*3});
+ S.laws[id]={s:'pend',q:S.q};log(`Gesetzentwurf eingebracht: ${l.n}${v.length?' (im Koalitionsausschuss durchgesetzt)':''}`);save();render()}
+function enact(id){const l=L.find(x=>x.id===id),st=S.laws[id];
+ if(l.special){const ch=.3+(app()-45)*.02;if(Math.random()>ch){st.s='fail';GK.forEach(k=>S.grp[k].sh-=2);log(`Gescheitert: ${l.n}. Die Bürgerunion verweigert die Zweidrittelmehrheit.`);return}S.sbr=true}
+ for(const k in l.grp){S.grp[k].pol+=l.grp[k];S.grp[k].a=clamp(S.grp[k].a+l.grp[k]*.3,5,95)}
+ if(l.bn)S.extra+=l.bn;
+ if(l.eco)S.mods.push({g:l.eco.g||0,u:l.eco.u||0,pi:l.eco.pi||0,from:S.q+(l.lag||0),to:null});
+ if(l.party)for(const p in l.party)S.partyMod[p]=(S.partyMod[p]||0)+l.party[p];
+ st.s='done';st.q=S.q;log(`Bundestag beschließt: ${l.n}`)}
+function applyBudget(){const cost=S.q%4===3?1:3;if(S.pk<cost||JSON.stringify(S.draft)===JSON.stringify(S.budget))return;
+ S.pk-=cost;S.budget=JSON.parse(JSON.stringify(S.draft));log(S.q%4===3?'Haushalt für das kommende Jahr beschlossen':'Nachtragshaushalt beschlossen');save();render()}
+
+function endQ(){
+ if(S.queue.length||S.over)return;
+ const q=S.q;
+ for(const id in S.laws)if(S.laws[id].s==='pend'&&S.laws[id].q<=q)enact(id);
+ const f=fin(S.budget),defR=(f.def+S.one*4)/S.eco.gdp*100,e=S.eco,t=S.budget.tax,sp=S.budget.sp;
+ S.idx.inf+=.15*(sp.inf-S.idx.inf);S.idx.bil+=.06*(sp.bil-S.idx.bil);
+ let mg=0,mu=0,mp=0;S.mods=S.mods.filter(m=>m.to==null||m.to>q);
+ S.mods.forEach(m=>{if(m.from<=q){mg+=m.g;mu+=m.u;mp+=m.pi}});
+ const fiscal=clamp(defR-.5,-3,4)*.25,drag=-(t.est-42)*.025-(t.kst-15)*.05-(t.mwst-19)*.06,inv=(S.idx.inf-1)*1.2+(S.idx.bil-1);
+ e.g=clamp(.45*e.g+.55*(1.1+fiscal+drag+inv+mg+e.world+rnd(-.35,.35)),-6,6);
+ e.u=clamp(e.u+.15*(5.4+mu-e.u)-.12*(e.g-1.1),2,15);
+ const piT=2+.35*(e.g-1.1)+.25*(defR-.5)+(t.mwst-19)*.15+mp+e.energy;
+ e.pi=clamp(e.pi+.4*(piT-e.pi)+rnd(-.15,.15),-1,15);
+ e.energy*=.6;e.world*=.8;
+ const r=clamp(2+1.5*(e.pi-2)+.5*(e.g-1.1),0,8);e.rate+=.5*(r-e.rate);e.avg+=.05*(e.rate-e.avg);
+ e.gdp*=1+(e.g+e.pi)/400;e.debt+=f.def/4+S.one;
+ GK.forEach(k=>{const g=G[k],s=S.grp[k];s.prev=s.a;
+  let tg=50-(e.u-5.5)*3*g.su-(e.pi-2.2)*2.2*g.spi+(e.g-1)*1.5-q*.25;
+  for(const c in SP)tg+=(sp[c]-1)*(SP[c].c[k]||0);
+  for(const x in TAX)tg+=(t[x]-TAX[x].d)*(TAX[x].c[k]||0);
+  if(k==='mit')tg-=Math.max(defR-1,0)*2.5;
+  tg+=s.pol+s.sh;s.a=clamp(s.a+.3*(tg-s.a),5,95);s.sh*=.75});
+ const pt=ptTarget(S.budget,defR);['GE','FWP'].forEach(p=>S.pt[p]=clamp(S.pt[p]+.25*(pt[p]-S.pt[p]),0,100));
+ for(const p in S.partyMod)S.partyMod[p]*=.95;
+ S.prev=S.polls;S.polls=calcPolls();
+ if(S.polls.FWP<6)S.pt.FWP-=3;if(S.polls.GE<10)S.pt.GE-=2;
+ const a=app();S.pk=clamp(S.pk+2+(a>55?1:0)-(a<40?1:0),0,12);
+ pushHist(defR);S.one=0;S.lawsQ=0;S.q++;
+ if([5,9,13].includes(S.q)){const p=S.polls.SA;let txt;
+  if(p<24){S.pk=Math.max(0,S.pk-2);S.pt.GE-=4;S.pt.FWP-=4;txt=`Debakel für die Soziale Allianz: Bei ${fmt(p)} % im Bund verliert sie die Landtagswahl deutlich. Die Partner werden nervös (−2 PK).`}
+  else if(p>29){S.pk=Math.min(12,S.pk+2);txt=`Rückenwind: Die Soziale Allianz gewinnt die Landtagswahl klar (+2 PK).`}
+  else txt=`Die Landtagswahl endet ohne klares Signal. Die Soziale Allianz behauptet sich knapp.`;
+  log('Landtagswahl: '+txt.split(':')[0]);S.queue.push({type:'info',kick:'Landtagswahl',title:'Wahlabend in der Provinz',html:`<p>${txt}</p>`})}
+ const broke=['GE','FWP'].find(p=>S.pt[p]<15);
+ if(broke){log(`Koalitionsbruch: ${P[broke].n} verlässt die Regierung`);election(`${P[broke].n} verlässt die Koalition. Ohne Mehrheit stellen Sie die Vertrauensfrage und verlieren sie: vorgezogene Neuwahl.`);return finish()}
+ if(S.q>=16){election('Die Legislaturperiode ist vorbei. Das Land hat gewählt.');return finish()}
+ pickEvent(defR);S.news=headlines();finish()}
+function finish(){save();render()}
+function pickEvent(defR){
+ if(defR>limit()&&S.q-S.lastVerf>=6&&Math.random()<.45){S.lastVerf=S.q;S.queue.push({type:'event',id:'verf'});return}
+ if(S.flags.korr!=null&&!S.used.includes('korr2')&&Math.random()<.5){S.used.push('korr2');S.queue.push({type:'event',id:'korr2'});return}
+ if(Math.random()>.7)return;
+ let pool=E.filter(x=>!x.forced&&!S.used.includes(x.id)&&(!x.cond||x.cond()));
+ if(!pool.length){S.used=S.used.filter(id=>E.find(x=>x.id===id).forced);pool=E.filter(x=>!x.forced&&(!x.cond||x.cond()))}
+ const ev=pool[Math.floor(Math.random()*pool.length)];S.used.push(ev.id);S.queue.push({type:'event',id:ev.id})}
+function election(reason){
+ const v={};ORD.forEach(p=>v[p]=Math.max(.5,S.polls[p]+rnd(-1.2,1.2)));
+ const sum=ORD.reduce((t,p)=>t+v[p],0);ORD.forEach(p=>v[p]=v[p]*100/sum);
+ const seats=seatsFrom(v),others=ORD.filter(p=>p!=='SA'&&p!=='HB'&&seats[p]>0);
+ const subsets=[[]];others.forEach(p=>subsets.slice().forEach(s=>subsets.push([...s,p])));
+ const fits=subsets.filter(s=>s.length<=2).map(s=>['SA',...s]).filter(c=>c.reduce((t,p)=>t+seats[p],0)>300)
+  .sort((a,b)=>a.length-b.length||a.includes('BU')-b.includes('BU')||b.reduce((t,p)=>t+seats[p],0)-a.reduce((t,p)=>t+seats[p],0));
+ const best=fits[0]||null,largest=ORD.reduce((a,b)=>v[b]>v[a]?b:a);
+ const buMaj=subsets.filter(s=>s.includes('BU')&&s.length<=3).some(s=>s.reduce((t,p)=>t+seats[p],0)>300);
+ const win=!!best&&(largest==='SA'||!buMaj||(best.includes('BU')&&seats.SA>=seats.BU));
+ S.over={v,seats,best,win,reason,q:S.q};S.queue=[{type:'over'}];log(win?'Wahlsieg: Sie bleiben im Amt':'Wahlniederlage: Machtwechsel')}
+
+function spark(arr){if(arr.length<2)return'';const mn=Math.min(...arr),mx=Math.max(...arr),rg=mx-mn||1;
+ return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke" points="${arr.map((v,i)=>`${i/(arr.length-1)*100},${27-(v-mn)/rg*24}`).join(' ')}"/></svg>`}
+function hemi(seats,coal){
+ const N=150,R=[44,54,64,74,84,94],tot=R.reduce((a,b)=>a+b),ns=R.map(r=>Math.round(N*r/tot));ns[5]+=N-ns.reduce((a,b)=>a+b);
+ const pts=[];R.forEach((r,i)=>{const n=ns[i];for(let j=0;j<n;j++){const th=Math.PI-j*Math.PI/(n-1);pts.push({x:100+r*Math.cos(th),y:100-r*Math.sin(th),th})}});
+ pts.sort((a,b)=>b.th-a.th);
+ const d={},rem=[];let used=0;ORD.forEach(p=>{const x=N*seats[p]/600;d[p]=Math.floor(x);used+=d[p];rem.push([x-d[p],p])});
+ rem.sort((a,b)=>b[0]-a[0]);for(let i=0;used<N;i++,used++)d[rem[i][1]]++;
+ let i=0,out='';ORD.forEach(p=>{for(let k=0;k<d[p];k++){const t=pts[i++];out+=`<circle cx="${t.x.toFixed(1)}" cy="${t.y.toFixed(1)}" r="3.4" style="fill:${P[p].c}" opacity="${coal.includes(p)?1:.3}"/>`}});
+ const cs=coal.reduce((t,p)=>t+seats[p],0);
+ return `<svg viewBox="0 0 200 104" role="img" aria-label="Sitzverteilung, Koalition ${cs} von 600 Sitzen">${out}<text x="100" y="90" text-anchor="middle" class="hn">${cs}</text><text x="100" y="101" text-anchor="middle" class="hs">von 600 Sitzen</text></svg>`}
+const pollRows=(v,prev)=>ORD.slice().sort((a,b)=>v[b]-v[a]).map(p=>`<div class="poll"><span>${P[p].n.replace('Freie Wirtschaftspartei','FWP')}</span><div class="bar"><i style="width:${v[p]/40*100}%;background:${P[p].c}"></i><span class="thr"></span></div><span class="num"><b>${fmt(v[p])}</b></span><span class="num sub ${prev?(v[p]-prev[p]>0?'p':'n'):''}">${prev?sg(v[p]-prev[p]):''}</span></div>`).join('');
+
+const TABS=[['laws','Gesetze'],['budget','Haushalt'],['groups','Wählergruppen'],['coal','Koalition'],['log','Chronik']];
+function render(){
+ const e=S.eco,a=app(),left=16-S.q;
+ $('#meta').innerHTML=`<span>Republik Veldia</span><span><b>${qName(Math.min(S.q,15))}</b></span><span>Wahl in <b>${Math.max(left,0)} Quartalen</b></span><span>Zustimmung zur Regierung <b>${fmt(a,0)} %</b></span><span>PK <b>${S.pk}</b><span class="pips">${Array.from({length:12},(_,i)=>`<i class="${i<S.pk?'on':''}"></i>`).join('')}</span></span>`;
+ $('#next').disabled=!!(S.queue.length||S.over);
+ $('#news').innerHTML=S.news.map(n=>`<span><b>${esc(n.p)}</b>${esc(n.t)}</span>`).join('');
+ const seats=S.over?S.over.seats:S.seats,coal=S.over?(S.over.best||[]):S.coal;
+ $('#hemi').innerHTML=hemi(seats,coal);
+ $('#seatchips').innerHTML=ORD.filter(p=>seats[p]>0).map(p=>`<span><i class="dot" style="background:${P[p].c}"></i>${P[p].s} ${seats[p]}</span>`).join('')+'<span class="sub">Mehrheit: 301</span>';
+ $('#polls').innerHTML=pollRows(S.polls,S.prev);
+ const h=S.hist,f=fin(S.budget),cards=[
+  ['Wachstum','g',e.g,1,' %'],['Arbeitslosigkeit','u',e.u,-1,' %'],['Inflation','pi',e.pi,-1,' %'],
+  ['Schuldenquote','debt',e.debt/e.gdp*100,-1,' % BIP'],['Defizit (Plan)','def',f.defR,-1,' % BIP'],['Leitzins','rate',e.rate,0,' %']];
+ $('#eco').innerHTML=cards.map(([n,k,v,good,u])=>{const arr=h[k],pv=arr.length>1?arr[arr.length-2]:v,d=(k==='def'?v-arr[arr.length-1]:v-pv);
+  const cl=good===0||Math.abs(d)<.05?'sub':(d*good>0?'p':'n');
+  return `<div class="card"><div class="k">${n}</div><div class="v">${fmt(v)}<span style="font-size:15px">${u}</span></div><div class="${cl}" style="font-size:13px">${sg(d)} zum Vorquartal</div>${spark(k==='def'?[...arr,v]:arr)}</div>`}).join('');
+ $('#tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${n}</button>`).join('');
+ const pn=$('#panel');
+ if(S.tab==='laws')pn.innerHTML=`<p class="sub" style="margin-top:0">Pro Quartal höchstens zwei Gesetzentwürfe. Der Bundestag stimmt am Quartalsende ab, manche Wirkungen kommen erst später. Diesen Quartal eingebracht: ${S.lawsQ} von 2.</p><div class="laws">${L.slice().sort((x,y)=>(!!S.laws[x.id])-(!!S.laws[y.id])).map(lawCard).join('')}</div>`;
+ if(S.tab==='budget')renderBudget(pn);
+ if(S.tab==='groups')pn.innerHTML=`<p class="sub" style="margin-top:0">Zustimmung zur Regierung je Gruppe. Der Anteil an den Wählern steht hinter dem Namen.</p>`+GK.map(k=>{const g=S.grp[k],d=g.a-g.prev;return `<div class="grp"><div><b>${G[k].n}</b> <span class="sub">${fmt(G[k].w*100,0)} %</span><div class="sub">${G[k].care}</div></div><div class="bar"><i style="width:${g.a}%;background:${g.a<40?'var(--neg)':g.a>55?'var(--pos)':'var(--blue)'}"></i></div><div class="num"><b>${fmt(g.a,0)} %</b><div class="${d>0.5?'p':d<-0.5?'n':'sub'}" style="font-size:13px">${sg(d,0)}</div></div></div>`}).join('');
+ if(S.tab==='coal'){const cs=S.coal.reduce((t,p)=>t+S.seats[p],0),pt=ptTarget(S.budget,f.defR);
+  pn.innerHTML=`<div class="coal">${['GE','FWP'].map(p=>`<div class="card"><h2>${P[p].n}</h2><div class="big">${fmt(S.pt[p],0)}<span style="font-size:16px"> / 100</span></div><div class="bar" style="margin:8px 0"><i style="width:${S.pt[p]}%;background:${S.pt[p]<30?'var(--neg)':P[p].c}"></i></div><div class="sub">Tendenz: ${pt[p]>S.pt[p]+1?'<span class="p">steigend</span>':pt[p]<S.pt[p]-1?'<span class="n">fallend</span>':'stabil'} · ohne sie: ${cs-S.seats[p]} Sitze</div><p style="font-size:15px">${p==='GE'?'Will mehr Geld für Klima und Bildung. Lehnt Sozialkürzungen und Grenzschließungen ab. Wird nervös, wenn sie unter 10 % fällt.':'Will niedrige Steuern, wenig Schulden und keine neuen Vorschriften. Wird nervös, wenn sie unter 6 % fällt.'}</p>${S.pt[p]<30?'<div class="warn">Achtung: Unter 15 platzt die Koalition.</div>':''}</div>`).join('')}<div class="card"><h2>Mehrheit</h2><div class="big">${cs}<span style="font-size:16px"> von 600</span></div><p class="sub">Nötig sind 301 Stimmen. Grundgesetzänderungen brauchen 400.</p><p style="font-size:15px">Partner, die ein Gesetz ablehnen und unzufrieden sind, legen ein Veto ein. Im Koalitionsausschuss können Sie es für 2 PK zusätzlich durchsetzen, das kostet aber Vertrauen.</p></div></div>`}
+ if(S.tab==='log')pn.innerHTML=`<ul class="log">${S.log.slice().reverse().map(l=>`<li><b>${qName(Math.min(l.q,15))}</b>${esc(l.t)}</li>`).join('')}</ul>`;
+ renderModal()}
+function lawCard(l){const st=S.laws[l.id],v=veto(l),cost=l.pk+(v.length?2:0);
+ const fx=Object.entries(l.grp).sort((a,b)=>b[1]-a[1]).map(([k,x])=>`<span class="ch ${x>0?'p':'n'}">${G[k].n} ${sg(x,0)}</span>`).join('');
+ const pst=['GE','FWP'].map(p=>{const s=l.st[p]||0;return `<span class="ch ${s>0?'p':s<0?'n':''}">${P[p].s}: ${STANCE[s]}</span>`}).join('');
+ let ft;
+ if(st)ft=`<span class="tag">${st.s==='pend'?'Im Bundestag':st.s==='fail'?'Gescheitert':'In Kraft'}</span>`;
+ else{const why=S.lawsQ>=2?'Limit erreicht':S.pk<cost?'Zu wenig PK':'';
+  ft=`<span>${v.length?`<span class="warn">Veto: ${v.map(p=>P[p].s).join(', ')}</span>`:`<span class="sub">${l.bn?`${l.bn>0?'Kosten':'Ersparnis'} ${Math.abs(l.bn)} Mrd. €/Jahr`:'Haushaltsneutral'}</span>`}</span><button class="btn" data-law="${l.id}" ${why?'disabled':''}>${why||(v.length?`Durchsetzen · ${cost} PK`:`Einbringen · ${cost} PK`)}</button>`}
+ return `<div class="card law ${st?'done':''}"><h3>${l.n}</h3><p>${l.d}</p><div class="row">${fx}</div><div class="row">${pst}</div><div class="ft">${ft}</div></div>`}
+function renderBudget(pn){const d=S.draft,q4=S.q%4===3;
+ const sl=(grp,k,n,val,min,max,step,u)=>`<div class="sl"><label for="s-${k}"><span>${n}</span><b id="v-${k}">${val}${u}</b></label><input type="range" id="s-${k}" data-g="${grp}" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${grp==='sp'?Math.round(d.sp[k]*100):d.tax[k]}"></div>`;
+ pn.innerHTML=`<div class="bud"><div class="card"><h2>Steuern</h2>${Object.entries(TAX).map(([k,t])=>sl('tax',k,t.n,d.tax[k],t.min,t.max,1,' %')).join('')}<p class="sub">Höhere Steuern bremsen das Wachstum, die FWP lehnt sie ab. Die Mehrwertsteuer trifft vor allem Geringverdiener und Rentner.</p></div>
+ <div class="card"><h2>Ausgaben</h2>${Object.entries(SP).map(([k,s])=>sl('sp',k,s.n,Math.round(d.sp[k]*s.b*S.eco.gdp/4000),70,130,5,' Mrd. €')).join('')}<p class="sub">Infrastruktur und Bildung wirken langsam, aber dauerhaft auf das Wachstum.</p></div>
+ <div class="card" id="proj"></div></div>`;
+ proj()}
+function proj(){const el=$('#proj');if(!el)return;const f=fin(S.draft),c=fin(S.budget),q4=S.q%4===3,cost=q4?1:3,same=JSON.stringify(S.draft)===JSON.stringify(S.budget),ok=f.defR<=limit();
+ const pt=ptTarget(S.draft,f.defR),pc=ptTarget(S.budget,c.defR);
+ const tr=p=>pt[p]>pc[p]+1?'<span class="p">zufriedener</span>':pt[p]<pc[p]-1?'<span class="n">unzufriedener</span>':'unverändert';
+ el.innerHTML=`<h2>Haushaltsentwurf</h2><div class="kv"><span>Einnahmen</span><b>${fmt(f.rev,0)} Mrd. €</b></div><div class="kv"><span>Ausgaben</span><b>${fmt(f.sp,0)} Mrd. €</b></div><div class="kv"><span>Zinsen</span><b>${fmt(f.int,0)} Mrd. €</b></div>
+ <div style="margin:14px 0 4px" class="sub">Neuverschuldung pro Jahr</div><div class="big ${ok?'':'n'}">${fmt(f.def,0)} Mrd. €</div><div class="sub">${fmt(f.defR)} % des BIP · bisher ${fmt(c.defR)} %</div>
+ <p style="font-size:15px">Schuldenbremse (max. ${fmt(limit())} %): ${ok?'<b class="p">eingehalten</b>':'<b class="n">verletzt, Klage vor dem Verfassungsgericht droht</b>'}</p>
+ <div class="kv"><span>Grüne</span>${tr('GE')}</div><div class="kv"><span>FWP</span>${tr('FWP')}</div>
+ <p class="sub">${q4?'Haushaltswoche: Der reguläre Haushalt kostet 1 PK.':'Außerhalb von Q4 ist nur ein Nachtragshaushalt möglich (3 PK). Regulär beschließen Sie den Haushalt in Q4.'}</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bApply" ${same||S.pk<cost||S.queue.length?'disabled':''}>Beschließen · ${cost} PK</button><button class="btn ghost" id="bReset" ${same?'disabled':''}>Zurücksetzen</button></div>`}
+function renderModal(){const m=$('#modal'),it=S.queue[0];m.classList.toggle('on',!!it);if(!it)return;const d=$('#dlg');
+ if(it.type==='info')d.innerHTML=`<div class="kick">${esc(it.kick)} · ${qName(Math.min(S.q,15))}</div><h2>${esc(it.title)}</h2>${it.html}<button class="btn" data-ok="1" style="margin-top:8px">Weiter</button>`;
+ if(it.type==='event'){const ev=E.find(x=>x.id===it.id);d.innerHTML=`<div class="kick">Krise · ${qName(S.q)}</div><h2>${ev.t}</h2><p>${ev.d}</p>${ev.o.map((o,i)=>`<button class="opt" data-opt="${i}"><b>${o.t}</b><span>${o.d}</span></button>`).join('')}`}
+ if(it.type==='over'){const o=S.over,h=S.hist,avg=h.g.slice(1).reduce((a,b)=>a+b,0)/Math.max(1,h.g.length-1),done=Object.values(S.laws).filter(x=>x.s==='done').length;
+  d.innerHTML=`<div class="kick">${o.q<16?'Vorgezogene Neuwahl':'Bundestagswahl'} · ${qName(Math.min(o.q,15))}</div><h2>${o.win?'Sie bleiben im Amt':'Abgewählt'}</h2><p>${esc(o.reason)} ${o.win?`Ihre Soziale Allianz führt die neue Regierung: ${o.best.map(p=>P[p].s).join(' + ')} mit ${o.best.reduce((t,p)=>t+o.seats[p],0)} Sitzen.`:'Die Bürgerunion übernimmt die Regierung, Sie gehen in die Opposition.'}</p>
+  <div class="hemi">${hemi(o.seats,o.best&&o.win?o.best:[])}</div>${pollRows(o.v,null)}
+  <h3 style="margin:18px 0 6px;font-size:20px">Ihre Bilanz</h3>
+  <div class="kv"><span>Amtszeit</span><b>${o.q} Quartale</b></div><div class="kv"><span>Ø Wachstum</span><b>${fmt(avg)} %</b></div><div class="kv"><span>Arbeitslosigkeit</span><b>${fmt(S.eco.u)} %</b></div><div class="kv"><span>Inflation</span><b>${fmt(S.eco.pi)} %</b></div><div class="kv"><span>Schuldenquote</span><b>${fmt(S.eco.debt/S.eco.gdp*100)} %</b></div><div class="kv"><span>Gesetze in Kraft</span><b>${done}</b></div>
+  <button class="btn" data-new="1" style="margin-top:16px">Neue Amtszeit</button>`}
+ const b=d.querySelector('button');if(b&&!m.contains(document.activeElement))b.focus({preventScroll:true})}
+
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(b.id==='next')return endQ();
+ if(b.dataset.tab){S.tab=b.dataset.tab;save();return render()}
+ if(b.dataset.law)return introduce(b.dataset.law);
+ if(b.id==='bApply')return applyBudget();
+ if(b.id==='bReset'){S.draft=JSON.parse(JSON.stringify(S.budget));save();return render()}
+ if(b.dataset.ok){S.queue.shift();save();return render()}
+ if(b.dataset.opt!=null){const it=S.queue[0],e=E.find(x=>x.id===it.id),o=e.o[+b.dataset.opt];applyFx(o.fx);log(`${e.t}: ${o.t}`);S.queue.shift();S.polls=calcPolls(.2);save();return render()}
+ if(b.dataset.new){newGame();return render()}});
+document.addEventListener('input',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.g)return;const k=t.dataset.k,v=+t.value;
+ if(t.dataset.g==='sp'){S.draft.sp[k]=v/100;$('#v-'+k).textContent=Math.round(v/100*SP[k].b*S.eco.gdp/4000)+' Mrd. €'}
+ else{S.draft.tax[k]=v;$('#v-'+k).textContent=v+' %'}proj();save()});
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.v===1?s:null}catch(e){return null}}
+function start(d){S=(d&&d.S&&d.S.v===1)?d.S:load();if(!S)newGame();render();window.claude?.hot?.snapshot?.(()=>({S}))}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
