@@ -1,28 +1,13 @@
-// Kladde-Zeichen (Entwurf 45 „Lesezeichen“): Notizbuch mit farbigem Lesezeichen. Nur Formen, keine Schrift nötig.
-export const TINTE = '#1C1F24';
-export const AKZENT = '#D0452F';
-type P = { fg?: string; akzent?: string };
-// Zeichen im 220er-Raster (Notizbuch 58–162 × 40–180)
-export function LogoForm({ fg = TINTE, akzent = AKZENT }: P) {
+// Kladde-Logo (Entwurf 75 „Heftseite“): der Name auf einer Heftzeile, links der rote Rand.
+// Als Schriftzug für Kopfzeile und Login; passt sich hell/dunkel an (Schrift = Tinte, Linien = Linienfarbe).
+export const ROT = '#D0452F';
+export function Logo({ height = 32, title = 'Kladde' }: { height?: number; title?: string }) {
   return (
-    <g>
-      <rect x="58" y="40" width="104" height="140" rx="14" fill={fg} />
-      <path d="M116 40V116L131 102L146 116V40Z" fill={akzent} />
-    </g>
-  );
-}
-// Kopfzeile/Login: Zeichen, optional mit Schriftzug „kladde“
-export function Logo({ height = 32, fg = 'currentColor', akzent = AKZENT, wort = true, title = 'Kladde' }: P & { height?: number; wort?: boolean; title?: string }) {
-  const zeichen = (
-    <svg viewBox="56 38 108 144" height={height} width={(height * 108) / 144} role="img" aria-label={title} style={{ color: 'var(--ink)', flex: 'none' }}>
-      <LogoForm fg={fg} akzent={akzent} />
+    <svg viewBox="0 0 168 56" height={height} width={(height * 168) / 56} role="img" aria-label={title} style={{ color: 'var(--ink)', flex: 'none', overflow: 'visible' }}>
+      <rect x="0" y="9" width="168" height="1.6" style={{ fill: 'var(--line)' }} />
+      <rect x="0" y="45" width="168" height="1.6" style={{ fill: 'var(--line)' }} />
+      <rect x="0" y="0" width="3.5" height="56" fill={ROT} />
+      <text x="13" y="44" fill="currentColor" style={{ fontFamily: 'var(--f-display)', fontWeight: 800, fontSize: 40, letterSpacing: '-0.045em' }}>kladde</text>
     </svg>
-  );
-  if (!wort) return zeichen;
-  return (
-    <span className="logo" style={{ display: 'inline-flex', alignItems: 'center', gap: height * 0.28, color: fg === 'currentColor' ? 'var(--ink)' : fg }}>
-      {zeichen}
-      <span aria-hidden="true" style={{ fontFamily: 'var(--f-display)', fontWeight: 800, fontStretch: '100%', fontSize: height * 0.95, lineHeight: 1, letterSpacing: '-.03em' }}>kladde</span>
-    </span>
   );
 }
