@@ -54,7 +54,7 @@ export function Einstellungen({ profil, speichern }: { profil: Profil; speichern
           {([['hell', 'Hell'], ['dunkel', 'Dunkel'], ['system', 'System']] as const).map(([t, l]) =>
             <button key={t} type="button" role="radio" aria-checked={thema === t} className={thema === t ? 'an' : ''} onClick={() => wechsleThema(t)}>{l}</button>)}
         </div>
-        <p className="hint">„System“ folgt der Einstellung deines Handys.</p>
+        <p className="hint">Kladde startet hell. „System“ folgt der Einstellung deines Handys.</p>
       </section>
 
       <form onSubmit={absenden} className="einst-form">

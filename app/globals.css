@@ -197,3 +197,6 @@ footer.compose{border-top:1px solid var(--line);background:var(--bg);padding:12p
 .kontakt-ok{margin:0 0 12px;line-height:1.5}
 .btn:disabled{opacity:.55;cursor:default}
 .panel .hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+/* Logo im Dunkelmodus ohne Heftlinien – kein „schwarzes Blatt“ */
+:root[data-theme="dark"] .logo-linie{display:none}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .logo-linie{display:none}}
